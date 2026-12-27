@@ -1862,7 +1862,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "metis-da-fees"
 version = "0.1.0"
-source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#a144f642d9b52be061575d85f1011403fdbeb378"
+source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#e434bef5e2a08f41824ad1eae7e2a4b9eff934d1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -1881,7 +1881,7 @@ dependencies = [
 [[package]]
 name = "metis-native-state"
 version = "0.1.0"
-source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#a144f642d9b52be061575d85f1011403fdbeb378"
+source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#e434bef5e2a08f41824ad1eae7e2a4b9eff934d1"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -1893,7 +1893,7 @@ dependencies = [
 [[package]]
 name = "metis-protocol"
 version = "0.1.0"
-source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#a144f642d9b52be061575d85f1011403fdbeb378"
+source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#e434bef5e2a08f41824ad1eae7e2a4b9eff934d1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
