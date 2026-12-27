@@ -135,13 +135,14 @@ or proof, another schedule, and a Batch of another protocol version.
   Version 0.10.4 with one change: a list of bytes is encoded in one copy
   instead of one push per byte. The encodings are identical. All four guests
   use it.
-- **`evm2`** ([`guest/patches/evm2`](../../guest/patches/evm2)), in the range
-  guest. Version 1.0.0 with one change: `count_zero_bytes` counts the zero
-  bytes of calldata a word at a time. Upstream relies on vector instructions,
-  which the zkVM has none of.
-- **`keccak-hash`** ([`guest/patches/keccak-hash`](../../guest/patches/keccak-hash)),
-  in the range guest. The part `eth_trie` uses, on `alloy_primitives::keccak256`
-  instead of `tiny-keccak`, which hashes in software.
+- **`evm2`** ([`ziren-patches/evm2`](https://github.com/ziren-patches/evm2/tree/patch-evm2-1.0.0)),
+  in the range guest. Version 1.0.0 with one change: `count_zero_bytes` counts
+  the zero bytes of calldata a word at a time on targets without vector
+  instructions, such as the zkVM.
+- **`keccak-hash`** ([`ziren-patches/parity-common`](https://github.com/ziren-patches/parity-common/tree/patch-keccak-hash-0.11.0)),
+  in the range guest. Version 0.11.0 with one change: `keccak`, which
+  `eth_trie` calls, uses `alloy_primitives::keccak256` instead of
+  `tiny-keccak`, which hashes in software.
 - **`kzg-rs` (0.2.7) and `bls12_381` (0.8.0)**, Ziren's forks. `crates/da`
   uses them for the trusted setup, the challenge powers, the pairing check
   and the curve types on the BLS12-381 precompiles. They name `zkm-lib` of
