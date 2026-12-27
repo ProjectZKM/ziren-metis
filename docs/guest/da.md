@@ -143,6 +143,11 @@ or proof, another schedule, and a Batch of another protocol version.
   in the range guest. Version 0.11.0 with one change: `keccak`, which
   `eth_trie` calls, uses `alloy_primitives::keccak256` instead of
   `tiny-keccak`, which hashes in software.
+- **`ml-dsa`** ([`ziren-patches/signatures`](https://github.com/ziren-patches/signatures/tree/patch-ml-dsa-0.1.3)),
+  in the signature guest. Version 0.1.3 with a verification of ML-DSA-65 for
+  the zkVM (`src/fast.rs`): fewer reductions, no constant-time code, as it has
+  no secrets, and SHAKE256 on the Keccak precompile. It accepts what upstream
+  accepts.
 - **`kzg-rs` (0.2.7) and `bls12_381` (0.8.0)**, Ziren's forks. `crates/da`
   uses them for the trusted setup, the challenge powers, the pairing check
   and the curve types on the BLS12-381 precompiles. They name `zkm-lib` of

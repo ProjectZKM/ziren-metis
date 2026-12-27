@@ -283,14 +283,14 @@ fn rejects_wrong_witnesses() {
             let reveal = &mut input.heights[revealing].reveals[0];
             let mut sidecar = KeyRevealSidecar::from_ssz_bytes(reveal).unwrap();
             sidecar.proof[0] ^= 1;
-            *reveal = sidecar.as_ssz_bytes();
+            *reveal = sidecar.as_ssz_bytes().into();
         },
     );
 
     // Records: the Batch's, all of them, in order.
     rejects(
         "a height left out",
-        "record outside signature context",
+        "obligation outside signature context",
         &|input| {
             input.heights.remove(2);
         },
@@ -304,7 +304,7 @@ fn rejects_wrong_witnesses() {
     );
     rejects(
         "a height twice",
-        "record outside signature context",
+        "obligation outside signature context",
         &|input| {
             let again = input.heights[5].clone();
             input.heights.push(again);
@@ -312,22 +312,23 @@ fn rejects_wrong_witnesses() {
     );
     rejects(
         "heights swapped",
-        "record outside signature context",
+        "obligation outside signature context",
         &|input| input.heights.swap(1, 2),
     );
     rejects("no height", "signature range endpoint", &|input| {
         input.heights.clear()
     });
-    rejects("not a record", "record SSZ", &|input| {
-        input.heights[0].record.truncate(100)
+    rejects("not obligations", "obligations SSZ", &|input| {
+        input.heights[0].obligations.truncate(100)
     });
     rejects(
-        "a record whose body is not its header's",
-        "record differs from committed body",
+        "the obligations of a record nobody signed",
+        "invalid native signature",
         &|input| {
             let mut signed = ReplayRecord::decode_canonical(&records()[0]).unwrap();
-            signed.replay.body.context.open_time += 1;
-            input.heights[0].record = signed.replay_inputs().as_ssz_bytes();
+            signed.replay.header.time += 1;
+            let obligations = signed.replay_inputs().signature_obligations().unwrap();
+            input.heights[0].obligations = obligations.as_ssz_bytes();
         },
     );
 }
@@ -348,7 +349,7 @@ fn rejects_another_journal() {
         assert!(error.contains(why), "{what}: {error}");
     };
     let other = B256::repeat_byte(1);
-    let outside = "record outside signature context";
+    let outside = "obligation outside signature context";
     let end = "signature range endpoint or commitment mismatch";
     rejects("another signature proof version", "", &|j| {
         j.signature_proof_version.0 += 1
@@ -443,7 +444,7 @@ fn negative_key_reveal_outcome() {
     let mut unbound = height.clone();
     let mut sidecar = KeyRevealSidecar::from_ssz_bytes(&unbound.reveals[15]).unwrap();
     sidecar.proof[0] ^= 1;
-    unbound.reveals[15] = sidecar.as_ssz_bytes();
+    unbound.reveals[15] = sidecar.as_ssz_bytes().into();
     assert_eq!(
         run(&unbound).unwrap_err().to_string(),
         "key reveal preimage unavailable"
