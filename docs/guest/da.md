@@ -9,7 +9,7 @@ proofs. It proves two things:
 
 | Part | Where |
 | --- | --- |
-| Checks and public values | [`crates/da`](../../crates/da/src/lib.rs), on Metis `metis-da-blob` `BatchManifest::bind_stream_with` |
+| Checks and public values | [`crates/da`](../../crates/da/src/lib.rs), on Metis `metis-da-blob` `BatchManifest::bind_stream_with` and `available` |
 | Guest entrypoint | [`src/main.rs`](../../guest/da/src/main.rs) |
 | Execution in the Ziren executor | [`host`](../../host/bin/execute_da.rs) `execute-da` |
 

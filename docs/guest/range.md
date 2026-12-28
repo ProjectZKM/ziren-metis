@@ -42,7 +42,7 @@ evidence.
 
 **At an accepted parent, H > 0.** Metis `StateParent::from_approved` takes a
 parent state that its caller has already approved. The guest has no such
-caller, so `approve_parent` authenticates the state first:
+caller, so `open_parent` reads the state from openings first:
 
 | Part of the parent state | Authenticated by |
 | --- | --- |

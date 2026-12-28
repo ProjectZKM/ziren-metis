@@ -55,7 +55,7 @@ use metis_aggregation::{
     Fact, OutboxCheckpoint, RangePublicValues, StateAnchor, history_facts_digest,
 };
 use metis_execution_stf::replay::{
-    BatchScope, Fold, GenesisIdentity, ParentEvidence, StateParent, approve_parent,
+    BatchScope, Fold, GenesisIdentity, ParentApproval, ParentEvidence, StateParent, open_parent,
 };
 use metis_protocol::{
     bridge::Checkpoint,
@@ -212,7 +212,7 @@ pub enum Start {
     Parent(Box<ParentInput>),
 }
 
-/// What Metis `approve_parent` authenticates the parent state from.
+/// What Metis `open_parent` reads the parent state from.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ParentInput {
     /// SSZ `normal::Header` of the parent height.
@@ -447,20 +447,12 @@ pub fn replay(input: &RangeInput) -> Result<RangeOutput> {
             // Metis takes the parent of a resumed replay as approved by its
             // caller. Here nothing is: the openings authenticate it against
             // the two state roots of `parent`, which `L1Settlement` holds.
-            let (state, opening) = approve_parent(
+            let read = open_parent(
                 schedule,
-                config.chain_id,
-                config.execution_genesis,
-                config.outbox,
                 authority,
                 ParentEvidence {
                     header: &resume.header,
                     execution_header: &resume.execution_header,
-                    outbox: resume.outbox.map(|c| Checkpoint {
-                        identity: c.identity,
-                        root: c.root,
-                        count: c.count,
-                    }),
                     published: (&resume.published).into(),
                     published_auth_version: resume.published_auth_version.0,
                     source_frontier: &resume.source_frontier,
@@ -470,13 +462,27 @@ pub fn replay(input: &RangeInput) -> Result<RangeOutput> {
                         .cloned()
                         .map(Bytes::from)
                         .collect(),
-
-                    // The replay goes on from folds the caller commits to,
-                    // not from the post of a shard, so the hash of the
-                    // latest record stands for the applied source.
-                    applied: None,
                 },
             )?;
+
+            // No BlockID is expected here: the one read is committed in
+            // `parent`, with the Outbox checkpoint taken as given, and the
+            // aggregation compares both with the accepted anchor or the
+            // range before. A range starts from folds the caller commits to
+            // and not from the post of a shard, so no applied root is given.
+            let block_id = read.head().block_id;
+            let (state, opening) = read.approve(ParentApproval {
+                block_id,
+                chain_id: config.chain_id,
+                execution_genesis: config.execution_genesis,
+                outbox_domain: config.outbox,
+                outbox: resume.outbox.map(|c| Checkpoint {
+                    identity: c.identity,
+                    root: c.root,
+                    count: c.count,
+                }),
+                applied: None,
+            })?;
             StateParent::from_approved(schedule, state, opening)?.with_finality(Finality::External)
         }
     };
@@ -610,7 +616,7 @@ mod tests {
         let rewritten = Authority::from_json(&serde_json::from_str(
             r#"{"lightClient":{"ForkVersion":"0x070B81ED","Checkpoint":"0x7777777777777777777777777777777777777777777777777777777777777777"},
             "slotSeconds":3,
-            "beaconGenesis":{"genesis_fork_version":"0x000b81ed","genesis_validators_root":"0x6666666666666666666666666666666666666666666666666666666666666666","genesis_time":"1795873690"},
+            "beaconGenesis":{"genesis_validators_root":"0x6666666666666666666666666666666666666666666666666666666666666666","genesis_time":"1795873690"},
             "genesis":"0x5555555555555555555555555555555555555555555555555555555555555555",
             "chain":{"blobSchedule":{"bpo3":{"baseFeeUpdateFraction":111,"max":12},"bpo2":null,
             "prague":{"max":9,"baseFeeUpdateFraction":5007716,"target":6},"cancun":{"max":6,"baseFeeUpdateFraction":3338477}},
