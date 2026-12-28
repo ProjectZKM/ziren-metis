@@ -16,7 +16,7 @@ proofs: made on a GPU, shrunk, and verified on chain by the shrink verifier.
 | L1 | A geth node with Prysm and a Reth node with Lighthouse, each with a validator client: minimal preset, 2 s slots, Gloas from genesis |
 | Metis | Contracts and node of the settlement branch. An archive node serves the replay RPC, with the signed records |
 | Prover service | `prover`, release build, `PROVER_BACKEND=cuda`, `AGGREGATION_PROOF_MODE=shrink` |
-| Proofs | `zkm-gpu-server` of `ghcr.io/projectzkm/ziren-gpu:2c16b62-a9322c28` on one RTX 5090 |
+| Proofs | `zkm-gpu-server` of `ghcr.io/projectzkm/ziren-gpu:29caf88-88168484` on one RTX 5090 |
 | Verifier | The [shrink verifier](shrink-verifier.md), behind the `MetisZirenVerifier` of the proof configuration |
 | Database | Postgres 16 |
 
@@ -104,7 +104,7 @@ With the fleet:
 
 ## Result
 
-Runs of 2026-12-24.
+Runs of 2026-12-28.
 
 ### Two settlements on one devnet
 
@@ -115,10 +115,10 @@ published and settled together.
 | --- | --- | --- |
 | Batches | 1 (heights 1..=2) | 2 (heights 3..=4 and 5) |
 | Range proofs | 1 | 3, one a height (`RANGE_PROOF_HEIGHTS=1`) |
-| `prepare`, gas used | 12,451,239 | 12,332,902 |
-| `acceptRange`, gas used | 7,916,440 | 7,840,664 |
+| `prepare`, gas used | 12,443,345 | 12,341,465 |
+| `acceptRange`, gas used | 7,852,952 | 7,895,960 |
 | First packet | 85,380 B | 85,380 B |
-| Second packet | 122,782 B | 121,566 B |
+| Second packet | 121,790 B | 122,430 B |
 | `latestAcceptedHeight` after | 2 | 5 |
 
 Both transactions are under the 16,777,216 gas a transaction may use and
@@ -134,7 +134,7 @@ How settlement 1 went:
    approved it with `approveProofConfig` for protocol version 1 and History
    version 1.
 3. The service started under that `PROOF_CONFIG_HASH`. It registered the
-   history checkpoint it needed (slot 568) from the Beacon node's
+   history checkpoint it needed (slot 232) from the Beacon node's
    light-client finality update.
 4. The service proved the Batch and sent the two transactions.
 
@@ -143,14 +143,14 @@ Its range proofs start from the accepted height (`metis_getReplayParent`).
 
 | Proof | Kind | Time |
 | --- | --- | --- |
-| DA, 1..=2 | compressed | 117 s, the first request of the server |
-| Range, 1..=2 | compressed | 49 s |
-| Signature, 1..=2 | compressed | 10 s |
-| Aggregation, settlement 1 | shrink | 24 s |
-| DA, 3..=4 and 5 | compressed | 31 s, 9 s |
-| Range, 3, 4, 5 | compressed | 11 s, 8 s, 19 s |
-| Signature, 3..=4 and 5 | compressed | 9 s, 8 s |
-| Aggregation, settlement 2 | shrink | 22 s, the second attempt |
+| DA, 1..=2 | compressed | 42 s, the first request of the server |
+| Range, 1..=2 | compressed | 79 s |
+| Signature, 1..=2 | compressed | 13 s |
+| Aggregation, settlement 1 | shrink | 34 s |
+| DA, 3..=4 and 5 | compressed | 59 s, 9 s |
+| Range, 3, 4, 5 | compressed | 17 s, 8 s, 16 s |
+| Signature, 3..=4 and 5 | compressed | 14 s, 14 s |
+| Aggregation, settlement 2 | shrink | 26 s, the second attempt |
 
 The first aggregation attempt of settlement 2 failed in the GPU server's
 compact shrink (`Broken pipe`). The service asked again and it succeeded.
@@ -173,50 +173,37 @@ cleared with a state override of that call.
 
 ### A full Batch
 
-`BATCH=full BATCH_BLOBS=133 scripts/e2e/run.sh all`, on a new devnet: one
-Batch of heights 1..=39 in 133 blobs, `latestAcceptedHeight` from 0 to 39.
-The service split it into four range proofs (`RANGE_PROOF_HEIGHTS=10`).
+`BATCH=full scripts/e2e/run.sh all`, on a new devnet: one Batch of heights
+1..=69 in 256 blobs, `latestAcceptedHeight` from 0 to 69. The service split
+it into seven range proofs (`RANGE_PROOF_HEIGHTS=10`). No proof was asked
+for twice.
 
-| Transaction | Packet | Gas used |
-| --- | --- | --- |
-| `prepare` on the shrink verifier | 85,380 B | 12,429,010 |
-| `acceptRange` on the settlement, through the adapter | 121,534 B | 7,836,568 |
+| Transaction | Gas used |
+| --- | --- |
+| `prepare` on the shrink verifier | 12,438,366 |
+| `acceptRange` on the settlement, through the adapter | 7,822,232 |
 
-The gas and the packets are those of a small Batch: neither depends on the
-size of the Batch.
+The gas is that of a small Batch: it does not depend on the size of the
+Batch.
 
 | Proof | Kind | Time |
 | --- | --- | --- |
-| DA, 1..=39, 133 blobs | compressed | 64 s, the first request of the server |
-| Signature, 1..=39 | compressed | 70 s |
-| Range, 1..=10 | compressed | 36 s |
-| Range, 11..=20 | compressed | 34 s |
-| Range, 21..=30 | compressed | 80 s, the second attempt |
-| Range, 31..=39 | compressed | 99 s, the second attempt |
-| Aggregation of 1 Batch in 4 ranges | shrink | 14 s |
+| DA, 1..=69, 256 blobs | compressed | 95 s, the first request of the server |
+| Signature, 1..=69 | compressed | 280 s |
+| Range, 1..=10 | compressed | 72 s |
+| Range, 11..=20 | compressed | 29 s |
+| Range, 21..=30 | compressed | 27 s |
+| Range, 31..=40 | compressed | 69 s |
+| Range, 41..=50 | compressed | 76 s |
+| Range, 51..=60 | compressed | 70 s |
+| Range, 61..=69 | compressed | 60 s |
+| Aggregation of 1 Batch in 7 ranges | shrink | 31 s |
 
-From the service's start to the accepted settlement: about 10 minutes.
+From the service's start to the accepted settlement: about 16 minutes.
 
-- **The GPU server ran out of host memory once.** Its container was
-  limited to 80 GB of host memory, and the kernel killed the server at that
-  limit while the last two range proofs were asked for. It started again
-  and the service asked again. Device memory was not the cause: the server
-  logged `CUDA Error out of memory` and recovered each time.
-- **A Batch of 256 blobs was not proven.** Its DA guest runs 647,484,451
-  cycles (336,322,955 for 133 blobs), in 168 shards. Three limits of host
-  memory were tried:
-
-  | Limit | Result |
-  | --- | --- |
-  | 80 GB | The kernel killed the server on every attempt of the DA proof. |
-  | 110 GB | The same. |
-  | 480 GB | Host memory peaked at 179 GB and was enough. The proof failed on the card instead. |
-
-  With 480 GB the worker stopped at shard 165 on every attempt: a 16 MB
-  allocation on the 32 GB card was not served while 31.4 GB of it were in
-  use (`whir prelaunch chunk encode: OutOfMemory`). So this Batch needs
-  about 180 GB of host memory and more device memory than a 32 GB card has,
-  with this server and a shard size of 2^24.
+The DA proof has 165 shards of size 2^24. During the run the GPU server
+used at most 134 GiB of host memory, under a limit of 480 GB, and 31.2 GB
+of the 32.6 GB of the card.
 
 ## What the devnet needs
 
@@ -231,7 +218,6 @@ From the service's start to the accepted settlement: about 10 minutes.
 
 ## Not covered
 
-- A Batch of 256 blobs ([A full Batch](#a-full-batch)).
 - Two proof configurations enabled at once. Metis's contract tests and this
   repository's `settlement_on_anvil` cover it without a real proof.
 - A protocol upgrade: two services, one per version.

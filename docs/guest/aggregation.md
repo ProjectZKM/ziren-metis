@@ -203,11 +203,11 @@ Native tests: `cargo test -p metis-aggregation`.
 
 In the Ziren executor, without recursive verification, on the synthetic
 settlement of `execute-aggregation` with its defaults (400 L1 blocks,
-2026-12-24):
+2026-12-25):
 
 | Batches x range proofs per Batch | Sub-proofs | Cycles |
 | --- | --- | --- |
-| 2 x 4 | 12 | 11.08M |
+| 2 x 4 | 12 | 10.89M |
 
 Each sub-proof adds about 0.2M cycles, nearly all of it in
 `verify_zkm_proof`, which folds the proof into the deferred proofs digest

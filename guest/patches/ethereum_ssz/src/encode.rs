@@ -97,20 +97,27 @@ pub trait Encode {
 ///
 /// ```
 pub struct SszEncoder<'a> {
+    /// Where the container starts in `buf`.
+    start: usize,
+    /// Length of the fixed part.
     offset: usize,
     buf: &'a mut Vec<u8>,
-    variable_bytes: Vec<u8>,
+    /// The fixed part: `buf` holds zeros in its place until `finalize`, and
+    /// the variable items after it, written where they stay.
+    fixed: Vec<u8>,
 }
 
 impl<'a> SszEncoder<'a> {
     /// Instantiate a new encoder for encoding a SSZ container.
     pub fn container(buf: &'a mut Vec<u8>, num_fixed_bytes: usize) -> Self {
-        buf.reserve(num_fixed_bytes);
+        let start = buf.len();
+        buf.resize(start + num_fixed_bytes, 0);
 
         Self {
+            start,
             offset: num_fixed_bytes,
             buf,
-            variable_bytes: vec![],
+            fixed: Vec::with_capacity(num_fixed_bytes),
         }
     }
 
@@ -125,21 +132,26 @@ impl<'a> SszEncoder<'a> {
         F: Fn(&mut Vec<u8>),
     {
         if is_ssz_fixed_len {
-            ssz_append(self.buf);
+            ssz_append(&mut self.fixed);
         } else {
-            self.buf
-                .extend_from_slice(&encode_length(self.offset + self.variable_bytes.len()));
+            self.fixed
+                .extend_from_slice(&encode_length(self.buf.len() - self.start));
 
-            ssz_append(&mut self.variable_bytes);
+            ssz_append(self.buf);
         }
     }
 
-    /// Write the variable bytes to `self.bytes`.
+    /// Write the fixed part to its place in `self.bytes`.
     ///
     /// This method must be called after the final `append(..)` call when serializing
     /// variable-length items.
     pub fn finalize(&mut self) -> &mut Vec<u8> {
-        self.buf.append(&mut self.variable_bytes);
+        assert_eq!(
+            self.fixed.len(),
+            self.offset,
+            "fixed part of another length"
+        );
+        self.buf[self.start..self.start + self.offset].copy_from_slice(&self.fixed);
 
         self.buf
     }

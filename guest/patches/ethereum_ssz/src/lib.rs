@@ -1,6 +1,9 @@
-//! `ethereum_ssz` 0.10.4 (sigp/ethereum_ssz) with one change: a list of bytes
+//! `ethereum_ssz` 0.10.4 (sigp/ethereum_ssz) with two changes. A list of bytes
 //! is encoded in one copy instead of a push per byte (`Encode::ssz_append_slice`,
-//! which `u8` overrides and `Vec<T>` calls). The encodings are identical.
+//! which `u8` overrides and `Vec<T>` calls). And `SszEncoder` writes a
+//! container's variable-length fields where they stay, after room left for the
+//! fixed part, instead of copying them from a buffer of its own at every level
+//! of nesting. The encodings are identical.
 //! Metis checks that a record and its candidate are canonical by encoding
 //! them again, so this is most of the DA guest's cycles on a large Batch.
 //!

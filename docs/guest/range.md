@@ -175,11 +175,11 @@ pins) and check that:
 
 ## Cost
 
-In the Ziren executor, on `source-history.tar.gz` (2026-12-24):
+In the Ziren executor, on `source-history.tar.gz` (2026-12-25):
 
 | Range | Record bytes | Cycles |
 | --- | --- | --- |
-| 1..=5 from Genesis | 1.99M | 302.2M |
+| 1..=5 from Genesis | 1.99M | 296.6M |
 
 Running Metis's L1 light client in the guest would add about 4.24B cycles
 per authentication: one for the Genesis evidence and one for every height

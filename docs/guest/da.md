@@ -132,9 +132,10 @@ or proof, another schedule, and a Batch of another protocol version.
   Upstream needs `ring` on every CPU but x86_64, and `ring` does not build
   for the zkVM. The patch has the same API and always uses `sha2`.
 - **`ethereum_ssz`** ([`guest/patches/ethereum_ssz`](../../guest/patches/ethereum_ssz)).
-  Version 0.10.4 with one change: a list of bytes is encoded in one copy
-  instead of one push per byte. The encodings are identical. All four guests
-  use it.
+  Version 0.10.4 with two changes: a list of bytes is encoded in one copy
+  instead of one push per byte, and a container writes its variable-length
+  fields where they stay instead of copying them once per level of nesting.
+  The encodings are identical. All four guests use it.
 - **`kzg-rs` (0.2.7) and `bls12_381` (0.8.0)**, Ziren's forks. `crates/da`
   uses them for the trusted setup, the challenge powers, the pairing check
   and the curve types on the BLS12-381 precompiles. They name `zkm-lib` of
@@ -149,12 +150,12 @@ or proof, another schedule, and a Batch of another protocol version.
 
 ## Cost
 
-In the Ziren executor (2026-12-24):
+In the Ziren executor (2026-12-25):
 
 | Batch | Blobs | Cycles |
 | --- | --- | --- |
 | Metis `spec/testvectors/da/segment` | 1 | 5.77M |
-| Metis `settlement-capacity`, its larger Batch (17.2 MB of records) | 133 | 336.3M |
+| Metis `settlement-capacity`, its larger Batch (17.2 MB of records) | 133 | 264.4M |
 
 On the larger Batch, about 84M cycles are the blob and KZG checks. The rest
 is Metis's `bind_stream_with`: decoding the records, checking that each is
@@ -192,6 +193,6 @@ What keeps the cost down:
   `bls12_381`.
 - **Records are read once.** Metis derives a record's key-reveal inputs once
   and folds the bytes it already checked.
-- **Byte lists and comparisons.** The `ethereum_ssz` patch above encodes
-  byte lists in one copy, and Ziren's guest `memcmp` compares unaligned
-  ranges a word at a time.
+- **Encoding and comparisons.** The `ethereum_ssz` patch above encodes a
+  record in about one copy of its bytes, and Ziren's guest `memcmp` compares
+  unaligned ranges a word at a time.

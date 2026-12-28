@@ -94,7 +94,7 @@ committed bytes against `metis_signature::verify`.
 - With a Metis history archive it runs the heights `first..=last` of the
   signed records as one Batch.
 
-The six-height history (1.99M record bytes) costs 141.0M cycles.
+The six-height history (1.99M record bytes) costs 138.0M cycles.
 
 Native tests: `cargo test -p metis-signature`. They cover Metis's six-height
 history (the journal is Metis's vector), two heights with sixteen key
