@@ -6,6 +6,11 @@
 const RATE: usize = 34;
 const STRIDE: usize = RATE + 2;
 
+/// The bits after the input: the domain of the function and the first bit of the
+/// padding.
+pub const KECCAK: u32 = 0x01;
+pub const SHAKE: u32 = 0x1f;
+
 /// # Safety
 ///
 /// `bytes` must be valid for `len` bytes and `output` for 32 bytes.
@@ -28,25 +33,59 @@ pub unsafe extern "C" fn native_keccak256_parts(
     count: usize,
     output: *mut u8,
 ) {
-    let parts: Vec<&[u8]> = unsafe { core::slice::from_raw_parts(parts, count) }
+    let parts = unsafe { slices(parts, count) };
+    let words = sponge_words(&parts, KECCAK);
+    let state = sponge(&words);
+    unsafe { core::ptr::copy_nonoverlapping(state.as_ptr().cast::<u8>(), output, 32) };
+}
+
+/// SHAKE256, for the hook of the patched `ml-dsa`: the same permutation and
+/// rate, with other padding. The precompile gives 64 bytes of the state.
+///
+/// # Safety
+///
+/// `parts` must be valid for `count` parts, each for its length, and `output` for
+/// `len` bytes.
+#[cfg(target_os = "zkvm")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn native_shake256(
+    parts: *const metis_native_state::KeccakPart,
+    count: usize,
+    output: *mut u8,
+    len: usize,
+) {
+    assert!(len <= 64, "the precompile gives 64 bytes");
+    let parts = unsafe { slices(parts, count) };
+    let words = sponge_words(&parts, SHAKE);
+    let state = sponge(&words);
+    unsafe { core::ptr::copy_nonoverlapping(state.as_ptr().cast::<u8>(), output, len) };
+}
+
+/// # Safety
+///
+/// As for the hooks that call it.
+#[cfg(target_os = "zkvm")]
+unsafe fn slices<'a>(parts: *const metis_native_state::KeccakPart, count: usize) -> Vec<&'a [u8]> {
+    unsafe { core::slice::from_raw_parts(parts, count) }
         .iter()
         .map(|part| unsafe { core::slice::from_raw_parts(part.data, part.len) })
-        .collect();
-    let words = sponge_words(&parts);
-    // The precompile takes the length in word 16 and leaves the digest in the
-    // first eight.
+        .collect()
+}
+
+/// The first 64 bytes of the state after absorbing `words`, then the length the
+/// precompile takes there.
+#[cfg(target_os = "zkvm")]
+fn sponge(words: &[u32]) -> [u32; 17] {
     let mut state = [0u32; 17];
     state[16] = words.len() as u32;
-    unsafe {
-        zkm_zkvm::lib::syscall_keccak_sponge(words.as_ptr(), &mut state);
-        core::ptr::copy_nonoverlapping(state.as_ptr().cast::<u8>(), output, 32);
-    }
+    unsafe { zkm_zkvm::lib::syscall_keccak_sponge(words.as_ptr(), &mut state) };
+    state
 }
 
 /// The padded input of the precompile for the concatenation of `parts`: the
 /// layout of `zkm_lib::keccak256::keccak_sponge_words`, each part copied once
 /// and by words, whatever its alignment.
-pub fn sponge_words(parts: &[&[u8]]) -> Vec<u32> {
+pub fn sponge_words(parts: &[&[u8]], domain: u32) -> Vec<u32> {
     let len: usize = parts.iter().map(|part| part.len()).sum();
     let total = (len / (4 * RATE) + 1) * STRIDE;
     let mut words = Vec::with_capacity(total);
@@ -96,8 +135,9 @@ pub fn sponge_words(parts: &[&[u8]]) -> Vec<u32> {
         }
     }
 
-    // Keccak's `10*1`: the first bit after the input and the last of the block.
-    partial |= 1 << bits;
+    // The domain comes right after the input, the last bit of the padding at the
+    // end of the block.
+    partial |= domain << bits;
     for _ in 1..room {
         words.push(partial);
         partial = 0;
@@ -157,7 +197,7 @@ unsafe fn copy_blocks(
 
 #[cfg(test)]
 mod tests {
-    use super::sponge_words;
+    use super::{KECCAK, SHAKE, STRIDE, sponge_words};
     use zkm_lib::keccak256::keccak_sponge_words;
 
     #[test]
@@ -170,16 +210,46 @@ mod tests {
             for len in (0..700).chain([1_359, 1_360, 1_361, 2_900]) {
                 let input = &data[offset..offset + len];
                 let expected = keccak_sponge_words(input);
-                assert_eq!(sponge_words(&[input]), expected, "{offset} {len}");
+                assert_eq!(sponge_words(&[input], KECCAK), expected, "{offset} {len}");
                 for _ in 0..6 {
                     cut = cut.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(12_345);
                     let a = (cut >> 20) % (len + 1);
                     let b = a + (cut >> 40) % (len - a + 1);
                     let parts = [&input[..a], &input[a..b], &[], &input[b..]];
-                    assert_eq!(sponge_words(&parts), expected, "{offset} {len} {a} {b}");
+                    assert_eq!(
+                        sponge_words(&parts, KECCAK),
+                        expected,
+                        "{offset} {len} {a} {b}"
+                    );
                 }
             }
         }
-        assert_eq!(sponge_words(&[]), keccak_sponge_words(&[]));
+        assert_eq!(sponge_words(&[], KECCAK), keccak_sponge_words(&[]));
+    }
+
+    /// Against `sha3`, by absorbing the layout with a permutation of its own.
+    #[test]
+    fn shake256_pads_with_its_domain() {
+        use sha3::{
+            Shake256,
+            digest::{ExtendableOutput, Update},
+        };
+        let data: Vec<u8> = (0..900u32).map(|i| (i * 7 + 3) as u8).collect();
+        for len in (0..300).chain([407, 408, 409, 833, 900]) {
+            let words = sponge_words(&[&data[..len / 3], &data[len / 3..len]], SHAKE);
+            let mut state = [0u64; 25];
+            for block in words.chunks_exact(STRIDE) {
+                for (lane, pair) in state.iter_mut().zip(block.chunks_exact(2)) {
+                    *lane ^= u64::from(pair[0]) | u64::from(pair[1]) << 32;
+                }
+                keccak::f1600(&mut state);
+            }
+            let got: Vec<u8> = state[..8].iter().flat_map(|l| l.to_le_bytes()).collect();
+            let mut expected = [0; 64];
+            let mut hash = Shake256::default();
+            hash.update(&data[..len]);
+            hash.finalize_xof_into(&mut expected);
+            assert_eq!(got, expected, "{len}");
+        }
     }
 }

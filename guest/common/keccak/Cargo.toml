@@ -16,7 +16,9 @@ metis-native-state = { git = "https://github.com/metisl2/metis", rev = "3ca58cbf
 
 [dev-dependencies]
 zkm-lib = { git = "https://github.com/ProjectZKM/Ziren.git", rev = "654445bdf828915a6746337d9b4af598432b3acc" }
+keccak = "0.1"
+sha3 = "0.10"
 
 # As in the root manifest: metisl2/metis#30 and metisl2/metis#83.
 [patch."https://github.com/metisl2/metis"]
-metis-native-state = { git = "https://github.com/eigmax/metis.git", branch = "temp/replay-perf-on-pr30" }
+metis-native-state = { git = "https://github.com/eigmax/metis.git", branch = "temp/signature-obligations-on-pr30" }

@@ -13,23 +13,24 @@ A height needs:
 
 | Part | Where |
 | --- | --- |
-| Input, checks and journal | [`crates/signature`](../../crates/signature/src/lib.rs), on Metis `metis-protocol` `SignatureBatchVerifier` |
+| Input, checks and journal | [`crates/signature`](../../crates/signature/src/lib.rs), on Metis `metis-protocol` `ObligationVerifier` |
 | Guest entrypoint | [`src/main.rs`](../../guest/signature/src/main.rs) |
 | Execution in the Ziren executor | [`host`](../../host/bin/execute_signature.rs) `execute-signature` |
 
 ## What it checks
 
-Per height, in order:
+The input gives the signature obligations of each height, not its record. Per
+height, in order:
 
-- The record has the journal's network and protocol version. It is at the
-  next height and is the child of the previous BlockID. The first one is the
-  child of `parentBlockID`.
-- Its body is the one its header commits to.
+- They are the obligations of the winning Bid, if there is one, of the block,
+  and of the key reveals, in this order.
+- They have the journal's network and the next height. The block is the child
+  of the previous BlockID, the first one of `parentBlockID`.
 - The Bid is signed by the given sequencer key and the block by the given
   validator key. Each key has the KeyID its obligation names, and the
   algorithms are the ones the protocol version allows.
-- Every key-reveal sidecar opens the reveal the candidate commits to, with
-  the outcome the record claims.
+- Every key-reveal sidecar opens the reveal its obligation names, with the
+  outcome the obligation claims.
 
 At the end:
 
@@ -37,13 +38,48 @@ At the end:
 - the fold of the obligations (Metis `initial_auth_list_commitment`,
   `append_auth_height`) is `authListCommitment`.
 
-The protocol version is the last one of the schedule in the input. Every
-record's execution time must fall under that version.
+The protocol version is the last one of the schedule in the input.
 
 The program does not know who the validator and the sequencer of a height
 are. The range guest derives the same obligations from the roles in the
 parent state. Aggregation requires the range guest's fold, the DA proof's and
 this journal's to be equal.
+
+## What it leaves to the DA proof
+
+An obligation is a claim about a record. This program does not see the
+records, so on its own its proof says only that these keys signed these
+digests. The DA proof ties the digests to the Batch.
+
+| A signature proof needs | Checked by |
+| --- | --- |
+| The obligations are those of the records | DA: it derives them with the same Metis function (`ReplayInputs::auth_roots`) and commits their fold |
+| Each record has the Batch's network, version and next height | DA (`ReplayAccumulator::push_inputs`) |
+| Its execution time falls under that version in the schedule | DA |
+| Its body is the one its header commits to | DA |
+| It is the child of the block before, from `parentBlockID` to `lastBlockID` | DA, and this program from the BlockIDs in the obligations |
+| Both proofs mean the same obligations | Aggregation: equal `authListCommitment`, heights, BlockIDs, network, version and schedule |
+
+Why an equal fold is enough:
+
+1. The fold hashes, per height, the number of obligations and the hash tree
+   root of each. A root covers every field. Unless keccak256 or SHA-256
+   collides, equal folds mean equal lists of roots.
+2. A root does not say whether it is of a Bid, a block or a key reveal. The
+   order does: a list starts with a Bid or the block, a Bid is followed by the
+   block, and everything after the block is a key reveal. The first two kinds
+   have one type, with their purpose as a field. So a prover cannot present
+   one kind as another, for example to have a key of its choice accepted.
+3. The length is in the fold, so no obligation can be left out or added.
+
+The tests hold both sides: `signature_batch.rs` in Metis changes
+every part of an obligation list, and `segment.rs` changes a record in every
+way listed above and expects the DA replay to refuse it.
+
+The DA proof is not alone in this. The range guest replays the same records
+and makes the same checks of network, schedule, body and parent
+(`ReplayInputs::authenticate_obligations`), derives the obligations from the
+roles in the parent state, and aggregation requires its fold to be equal too.
 
 ## Pinned configuration
 
@@ -58,7 +94,7 @@ proof commits that key as `signatureVkeyCommitment`.
 
 - the protocol schedule;
 - the journal to prove;
-- per height: the unsigned record (SSZ `ReplayInputs`), the sequencer's and
+- per height: the obligations (SSZ `Obligations`), the sequencer's and
   the validator's SSZ `SigningKey`, the two signatures (Bid, then block) and
   the SSZ `KeyRevealSidecar`s in candidate order.
 

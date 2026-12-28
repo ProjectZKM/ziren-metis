@@ -5,9 +5,12 @@
 //! obligations of the Batch and commit its fold, the `authListCommitment`.
 //! This program discharges them: for the heights of one Batch it checks
 //! every native signature and key-reveal proof of possession with Metis
-//! `SignatureBatchVerifier` and commits [`JOURNAL_BYTES`] bytes: the 152-byte
+//! `ObligationVerifier` and commits [`JOURNAL_BYTES`] bytes: the 152-byte
 //! journal of the Batch (Metis `SignaturePublicValues`) and the commitment
-//! to the protocol schedule the records were read under.
+//! to the protocol schedule.
+//!
+//! It takes the obligations themselves, not the records: see
+//! [what it leaves to the DA proof](#left-to-the-da-proof).
 //!
 //! | Bytes | Field |
 //! | --- | --- |
@@ -23,16 +26,16 @@
 //!
 //! Per height, in the order of the obligations, it checks that:
 //!
-//! - the record is of the journal's network and protocol version, at the next
-//!   height, at an execution time of that version under the schedule, and the
-//!   child of the previous BlockID, from `parentBlockID` on;
-//! - the record's body is the one its header commits to;
+//! - they are those of the winning Bid, if there is one, of the block and of
+//!   the key reveals, in this order, so that a fold has one reading;
+//! - they are of the journal's network, at the next height, and the block is
+//!   the child of the previous BlockID, from `parentBlockID` on;
 //! - the winning Bid is signed by the supplied sequencer key and the result
 //!   by the supplied validator key, under the algorithms the protocol version
 //!   allows. A key is bound to its obligation by its KeyID, which the
 //!   obligation names;
 //! - every key-reveal sidecar opens the reveal the candidate commits to, with
-//!   the outcome the record claims.
+//!   the outcome the obligation claims.
 //!
 //! and at the end that the last BlockID and the fold of the obligations are
 //! the journal's. The journal to prove is an input: a wrong one fails.
@@ -41,6 +44,23 @@
 //! are. The obligations name the KeyIDs, and the range guest derives the same
 //! obligations from the roles the parent state binds; aggregation requires
 //! the two folds, and the DA proof's, to be equal.
+//!
+//! # Left to the DA proof
+//!
+//! An obligation is a claim about a record: its Bid, its header, its candidate.
+//! This program does not see the record. The DA program does, and derives the
+//! obligations with the same Metis function (`ReplayInputs::auth_roots`)
+//! from records it checks as `SignatureBatchVerifier` would: network, protocol
+//! version, consecutive heights, execution times under the schedule, the body
+//! its header commits to, and the chain of BlockIDs
+//! (`ReplayAccumulator::push_inputs`). It commits their fold.
+//!
+//! Aggregation requires the two folds to be equal, with the heights, both
+//! BlockIDs, the network, the version and the schedule. The fold binds the
+//! number, the order and every field of the obligations, so unless keccak256
+//! or SHA-256 collides, those checked here are those of the DA proof's
+//! records. Alone, a proof of this program says only that somebody with these
+//! keys signed these digests.
 //!
 //! # Pinned configuration
 //!
@@ -54,14 +74,15 @@ use anyhow::{Context, Result, anyhow, ensure};
 use metis_protocol::{
     Hash, HeaderRoot, SignatureProofVersion, SigningKey, derive_block_id,
     key_reveal::KeyRevealSidecar,
-    normal::{ReplayInputs, ReplayRecord},
+    normal::{Obligations, ReplayInputs, ReplayRecord},
     signature_batch::{
-        SIGNATURE_PUBLIC_VALUES_BYTES, SignatureBatchVerifier, SignaturePublicValues,
+        ObligationVerifier, SIGNATURE_PUBLIC_VALUES_BYTES, SignaturePublicValues,
         append_auth_height, initial_auth_list_commitment,
     },
 };
 pub use metis_schedule::ScheduleWitness;
 use serde::{Deserialize, Serialize};
+use serde_bytes::ByteBuf;
 use ssz::{Decode, Encode};
 use tree_hash::TreeHash;
 
@@ -76,9 +97,13 @@ pub const SIGNATURE_PROOF_VERSION: SignatureProofVersion = SignatureProofVersion
 /// The witnesses of one height.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct HeightInput {
-    /// SSZ `ReplayInputs`: the unsigned record, as the Batch's blobs carry it.
-    #[serde(with = "serde_bytes")]
+    /// Host side only: SSZ `ReplayInputs`, the unsigned record the obligations
+    /// are of, as the Batch's blobs carry it. The guest does not get it.
+    #[serde(skip)]
     pub record: Vec<u8>,
+    /// SSZ `Obligations` of the record.
+    #[serde(with = "serde_bytes")]
+    pub obligations: Vec<u8>,
     /// SSZ `SigningKey` of the sequencer that signed the winning Bid.
     #[serde(with = "serde_bytes")]
     pub bid_key: Vec<u8>,
@@ -86,10 +111,10 @@ pub struct HeightInput {
     #[serde(with = "serde_bytes")]
     pub validator_key: Vec<u8>,
     /// The native signatures: the winning Bid's, then the result's.
-    pub signatures: Vec<Vec<u8>>,
+    pub signatures: Vec<ByteBuf>,
     /// SSZ `KeyRevealSidecar`s, one per key-reveal obligation of the record,
     /// in candidate order.
-    pub reveals: Vec<Vec<u8>>,
+    pub reveals: Vec<ByteBuf>,
 }
 
 impl HeightInput {
@@ -100,19 +125,21 @@ impl HeightInput {
         let [bid_key, validator_key] = &signed.signer_keys[..] else {
             anyhow::bail!("signed record without its two signer keys");
         };
+        let inputs = signed.replay_inputs();
         Ok(Self {
-            record: signed.replay_inputs().as_ssz_bytes(),
+            record: inputs.as_ssz_bytes(),
+            obligations: inputs.signature_obligations()?.as_ssz_bytes(),
             bid_key: bid_key.as_ssz_bytes(),
             validator_key: validator_key.as_ssz_bytes(),
             signatures: signed
                 .signatures()
                 .into_iter()
-                .map(<[u8]>::to_vec)
+                .map(|signature| ByteBuf::from(signature.to_vec()))
                 .collect(),
             reveals: signed
                 .key_reveal_witnesses
                 .iter()
-                .map(Encode::as_ssz_bytes)
+                .map(|reveal| ByteBuf::from(reveal.as_ssz_bytes()))
                 .collect(),
         })
     }
@@ -178,14 +205,13 @@ pub fn verify(input: &SignatureInput) -> Result<[u8; JOURNAL_BYTES]> {
         expected.protocol_version == schedule.version,
         "journal of another protocol version than the schedule's"
     );
-    let mut verifier = SignatureBatchVerifier::new(
-        expected,
-        SIGNATURE_PROOF_VERSION,
-        schedule.replay(expected.network_instance_id)?,
-    )?;
+    // The obligations come without their records: what they say of them is
+    // the DA proof's to check, whose `authListCommitment` the aggregation
+    // requires the journal to have.
+    let mut verifier = ObligationVerifier::new(expected, SIGNATURE_PROOF_VERSION)?;
     for height in &input.heights {
-        let record = ReplayInputs::from_ssz_bytes(&height.record)
-            .map_err(|e| anyhow!("record SSZ: {e:?}"))?;
+        let obligations = Obligations::from_ssz_bytes(&height.obligations)
+            .map_err(|e| anyhow!("obligations SSZ: {e:?}"))?;
         let key = |bytes: &[u8]| {
             SigningKey::from_ssz_bytes(bytes).map_err(|e| anyhow!("signing key SSZ: {e:?}"))
         };
@@ -194,7 +220,7 @@ pub fn verify(input: &SignatureInput) -> Result<[u8; JOURNAL_BYTES]> {
         // sequencer, and the block, by the validator. `push` refuses any
         // other number of signatures.
         let keys = [&bid_key, &validator_key];
-        let signatures: Vec<&[u8]> = height.signatures.iter().map(Vec::as_slice).collect();
+        let signatures: Vec<&[u8]> = height.signatures.iter().map(|s| s.as_slice()).collect();
         let reveals = height
             .reveals
             .iter()
@@ -203,7 +229,7 @@ pub fn verify(input: &SignatureInput) -> Result<[u8; JOURNAL_BYTES]> {
                     .map_err(|e| anyhow!("key reveal sidecar SSZ: {e:?}"))
             })
             .collect::<Result<Vec<_>>>()?;
-        verifier.push(&record, &keys, &signatures, &reveals)?;
+        verifier.push(&obligations, &keys, &signatures, &reveals)?;
     }
 
     let mut out = [0; JOURNAL_BYTES];

@@ -88,8 +88,13 @@ the same unless keccak256 collides. In the same way, the obligations the
 range guest derived from the parent roles are the ones the signature guest
 verified signatures for.
 
-The protocol version needs no check of its own. Each program reads its
-records under the schedule it commits to, and the Batches of a settlement
+The signature guest takes the obligations as input and sees no record. The
+equality of the three folds is what makes its proof one about this Batch
+([what it leaves to the DA proof](signature.md#what-it-leaves-to-the-da-proof)).
+
+The protocol version needs no check of its own. The DA and the range guest read
+the records under the schedule they commit to, the signature guest takes its
+version from that schedule, and the Batches of a settlement
 must share one version and one schedule commitment, which `L1Settlement`
 compares with the one it holds. Batches on both sides of an upgrade settle
 separately ([protocol versions](../settlement.md#protocol-versions)).

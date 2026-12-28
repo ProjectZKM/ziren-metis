@@ -2334,7 +2334,7 @@ dependencies = [
 [[package]]
 name = "metis-da-blob"
 version = "0.1.0"
-source = "git+https://github.com/eigmax/metis.git?branch=temp%2Freplay-perf-on-pr30#35e0ce741d7b77f4162352e8ae04db6db6071f0c"
+source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#e434bef5e2a08f41824ad1eae7e2a4b9eff934d1"
 dependencies = [
  "alloy-eips",
  "alloy-primitives",
@@ -2351,7 +2351,7 @@ dependencies = [
 [[package]]
 name = "metis-da-fees"
 version = "0.1.0"
-source = "git+https://github.com/eigmax/metis.git?branch=temp%2Freplay-perf-on-pr30#35e0ce741d7b77f4162352e8ae04db6db6071f0c"
+source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#e434bef5e2a08f41824ad1eae7e2a4b9eff934d1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2362,7 +2362,7 @@ dependencies = [
 [[package]]
 name = "metis-execution-stf"
 version = "0.1.0"
-source = "git+https://github.com/eigmax/metis.git?branch=temp%2Freplay-perf-on-pr30#35e0ce741d7b77f4162352e8ae04db6db6071f0c"
+source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#e434bef5e2a08f41824ad1eae7e2a4b9eff934d1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2391,7 +2391,7 @@ dependencies = [
 [[package]]
 name = "metis-native-state"
 version = "0.1.0"
-source = "git+https://github.com/eigmax/metis.git?branch=temp%2Freplay-perf-on-pr30#35e0ce741d7b77f4162352e8ae04db6db6071f0c"
+source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#e434bef5e2a08f41824ad1eae7e2a4b9eff934d1"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -2403,7 +2403,7 @@ dependencies = [
 [[package]]
 name = "metis-protocol"
 version = "0.1.0"
-source = "git+https://github.com/eigmax/metis.git?branch=temp%2Freplay-perf-on-pr30#35e0ce741d7b77f4162352e8ae04db6db6071f0c"
+source = "git+https://github.com/eigmax/metis.git?branch=temp%2Fsignature-obligations-on-pr30#e434bef5e2a08f41824ad1eae7e2a4b9eff934d1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",

@@ -43,5 +43,5 @@ zkm-lib = { git = "https://github.com/ProjectZKM//Ziren", rev = "654445bdf828915
 
 # As in the root manifest: metisl2/metis#30 and metisl2/metis#83.
 [patch."https://github.com/metisl2/metis"]
-metis-da-blob = { git = "https://github.com/eigmax/metis.git", branch = "temp/replay-perf-on-pr30" }
-metis-protocol = { git = "https://github.com/eigmax/metis.git", branch = "temp/replay-perf-on-pr30" }
+metis-da-blob = { git = "https://github.com/eigmax/metis.git", branch = "temp/signature-obligations-on-pr30" }
+metis-protocol = { git = "https://github.com/eigmax/metis.git", branch = "temp/signature-obligations-on-pr30" }
