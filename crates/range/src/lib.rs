@@ -470,6 +470,11 @@ pub fn replay(input: &RangeInput) -> Result<RangeOutput> {
                         .cloned()
                         .map(Bytes::from)
                         .collect(),
+
+                    // The replay goes on from folds the caller commits to,
+                    // not from the post of a shard, so the hash of the
+                    // latest record stands for the applied source.
+                    applied: None,
                 },
             )?;
             StateParent::from_approved(schedule, state, opening)?.with_finality(Finality::External)
@@ -588,7 +593,7 @@ mod tests {
     }"#;
 
     fn vector_authority() -> Authority {
-        serde_json::from_str(VECTOR_AUTHORITY).unwrap()
+        Authority::from_json(&serde_json::from_str(VECTOR_AUTHORITY).unwrap()).unwrap()
     }
 
     /// The hashes are of `cast abi-encode` of the same words, computed
@@ -602,7 +607,7 @@ mod tests {
 
         // The same authority written another way: other key order and
         // spacing, mixed-case hex, and fields the replay does not read.
-        let rewritten: Authority = serde_json::from_str(
+        let rewritten = Authority::from_json(&serde_json::from_str(
             r#"{"lightClient":{"ForkVersion":"0x070B81ED","Checkpoint":"0x7777777777777777777777777777777777777777777777777777777777777777"},
             "slotSeconds":3,
             "beaconGenesis":{"genesis_fork_version":"0x000b81ed","genesis_validators_root":"0x6666666666666666666666666666666666666666666666666666666666666666","genesis_time":"1795873690"},
@@ -611,7 +616,7 @@ mod tests {
             "prague":{"max":9,"baseFeeUpdateFraction":5007716,"target":6},"cancun":{"max":6,"baseFeeUpdateFraction":3338477}},
             "amsterdamTime":1795874074,"bpo1Time":10,"osakaTime":0,"pragueTime":0,"cancunTime":0,"londonBlock":0,
             "chainId":754157,"unread":{"a":[1]}},"preset":"minimal"}"#,
-        )
+        ).unwrap())
         .unwrap();
         assert_eq!(rewritten, authority);
         assert_eq!(authority_hash(&rewritten), full);

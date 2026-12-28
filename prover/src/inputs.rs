@@ -28,6 +28,7 @@ use crate::{
 use alloy_primitives::B256;
 use anyhow::{Context, Result, ensure};
 use metis_aggregation::{AggregationInput, OutboxCheckpoint, StateAnchor};
+use metis_protocol::l1::Authority;
 use metis_protocol::normal::{INVALID_EXECUTION_BLOCK_SIZE, INVALID_EXECUTION_HASH};
 use metis_protocol::{
     ProtocolVersion,
@@ -78,7 +79,10 @@ pub fn rollup_config(
         chain_id: manifest["ChainID"].as_u64().context("ChainID")?,
         execution_genesis,
         outbox,
-        authority: serde_json::from_str(authority).context("authority JSON")?,
+        authority: Authority::from_json(
+            &serde_json::from_str(authority).context("authority JSON")?,
+        )
+        .context("authority")?,
     })
 }
 
@@ -89,7 +93,7 @@ pub fn genesis_head(config: &ReplayConfig) -> Result<Head> {
     let hash =
         |key: &str| -> Result<[u8; 32]> { Ok(serde_json::from_value::<B256>(c[key].clone())?.0) };
     let initial = metis_protocol::l1::external(
-        &serde_json::from_str(&config.authority)?,
+        &Authority::from_json(&serde_json::from_str(&config.authority)?)?,
         &serde_json::from_str(&config.evidence)?,
     )?;
     Ok(Head {
@@ -137,7 +141,10 @@ pub async fn height(rpc: &MetisRpc, h: u64) -> Result<(HeightInput, [u8; 32])> {
             record: input.replay,
             witness,
             header,
-            requests: vec![],
+
+            // The node returns the requests of the header the replay
+            // executes, and none for a height without one.
+            requests: input.requests.unwrap_or_default(),
             history: input.history,
         },
         record.body.context.publication_plan,

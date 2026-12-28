@@ -34,8 +34,11 @@ state.
     that a range proof not starting at Genesis resumes from.
   - A height whose NORMAL candidate was rejected for its execution hash or
     its block size is replayed with that candidate's header. The node
-    returns it as `candidateHeader`, but only for heights it installed since
-    it started keeping them.
+    returns it as `candidateHeader` until it prunes the Witness of the
+    height.
+  - `requests` of `metis_getReplayInput` are the execution requests the
+    replayed header commits to: the block's for a NORMAL, the candidate's
+    for a rejected candidate. The replay checks them against that header.
   - Signature proofs need the node's signed records (`record` of
     `metis_getReplayInput`). A node that recovered a height from DA has none
     (`record` is null). The signature request then fails with that reason
