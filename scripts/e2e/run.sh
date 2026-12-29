@@ -59,7 +59,7 @@ case "$RUN/" in "${METIS:-/nonexistent}"/*) die "RUN must be outside $METIS" ;; 
 
 GPU=${GPU:-docker}
 GPU_DEVICE=${GPU_DEVICE:-0}
-GPU_IMAGE=${GPU_IMAGE:-ghcr.io/projectzkm/ziren-gpu:29caf88-88168484}
+GPU_IMAGE=${GPU_IMAGE:-ghcr.io/projectzkm/ziren-gpu:v2.2.1}
 GPU_PORT=${GPU_PORT:-50600}
 FLEET_APP=${FLEET_APP:-metis-e2e-gpu-server}
 NODE_PORT=${NODE_PORT:-24745}
@@ -107,9 +107,10 @@ settlement() {
   export ETH_RPC_URL
   L1_BEACON_RPC=$(jq -er .bn0 "$W/sources.json")
   SETTLEMENT=$(jq -er .address "$W/route.json")
-  # The upgrade owner of this deployment, also an authorized prover.
-  KEY=$(cast wallet private-key \
-    "test test test test test test test test test test test junk" 1)
+  # The upgrade owner of this deployment, and its authorized prover.
+  local mnemonic="test test test test test test test test test test test junk"
+  KEY=$(cast wallet private-key "$mnemonic" 1)
+  PROVER_KEY=$(cast wallet private-key "$mnemonic" 4)
 }
 
 # A value of what the deployment of the adapter printed.
@@ -124,7 +125,7 @@ service() {
     L1_RPC="$ETH_RPC_URL" L1_BEACON_RPC="$L1_BEACON_RPC" \
     METIS_RPC="${METIS_RPC:-http://127.0.0.1:$NODE_PORT}" \
     SETTLEMENT_ADDRESS="$SETTLEMENT" L1_START_BLOCK="$(jq -er .fromBlock "$W/route.json")" \
-    L1_BLOCK_TAG=finalized PROVER_PRIVATE_KEY="$KEY" \
+    L1_BLOCK_TAG=finalized PROVER_PRIVATE_KEY="$PROVER_KEY" \
     PROOF_CONFIG_HASH="$(cat "$RUN/proof-config-hash")" \
     PROVER_BACKEND=cuda CUDA_RUN_DOCKER=0 \
     AGGREGATION_PROOF_MODE="$PROOF_MODE" SHRINK_EXPORT_DIR="$RUN/shrink" \

@@ -16,7 +16,7 @@ proofs: made on a GPU, shrunk, and verified on chain by the shrink verifier.
 | L1 | A geth node with Prysm and a Reth node with Lighthouse, each with a validator client: minimal preset, 2 s slots, Gloas from genesis |
 | Metis | Contracts and node of the settlement branch. An archive node serves the replay RPC, with the signed records |
 | Prover service | `prover`, release build, `PROVER_BACKEND=cuda`, `AGGREGATION_PROOF_MODE=shrink` |
-| Proofs | `zkm-gpu-server` of `ghcr.io/projectzkm/ziren-gpu:29caf88-88168484` on one RTX 5090 |
+| Proofs | `zkm-gpu-server` of `ghcr.io/projectzkm/ziren-gpu:v2.2.1` on one RTX 5090 |
 | Verifier | The [shrink verifier](shrink-verifier.md), behind the `MetisZirenVerifier` of the proof configuration |
 | Database | Postgres 16 |
 
@@ -115,10 +115,10 @@ published and settled together.
 | --- | --- | --- |
 | Batches | 1 (heights 1..=2) | 2 (heights 3..=4 and 5) |
 | Range proofs | 1 | 3, one a height (`RANGE_PROOF_HEIGHTS=1`) |
-| `prepare`, gas used | 12,443,345 | 12,341,465 |
-| `acceptRange`, gas used | 7,852,952 | 7,895,960 |
+| `prepare`, gas used | 12,457,917 | 12,343,926 |
+| `acceptRange`, gas used | 7,840,664 | 7,824,280 |
 | First packet | 85,380 B | 85,380 B |
-| Second packet | 121,790 B | 122,430 B |
+| Second packet | 121,598 B | 121,310 B |
 | `latestAcceptedHeight` after | 2 | 5 |
 
 Both transactions are under the 16,777,216 gas a transaction may use and
@@ -134,7 +134,7 @@ How settlement 1 went:
    approved it with `approveProofConfig` for protocol version 1 and History
    version 1.
 3. The service started under that `PROOF_CONFIG_HASH`. It registered the
-   history checkpoint it needed (slot 232) from the Beacon node's
+   history checkpoint it needed (slot 136) from the Beacon node's
    light-client finality update.
 4. The service proved the Batch and sent the two transactions.
 
@@ -143,18 +143,14 @@ Its range proofs start from the accepted height (`metis_getReplayParent`).
 
 | Proof | Kind | Time |
 | --- | --- | --- |
-| DA, 1..=2 | compressed | 42 s, the first request of the server |
-| Range, 1..=2 | compressed | 79 s |
-| Signature, 1..=2 | compressed | 13 s |
-| Aggregation, settlement 1 | shrink | 34 s |
-| DA, 3..=4 and 5 | compressed | 59 s, 9 s |
-| Range, 3, 4, 5 | compressed | 17 s, 8 s, 16 s |
-| Signature, 3..=4 and 5 | compressed | 14 s, 14 s |
-| Aggregation, settlement 2 | shrink | 26 s, the second attempt |
-
-The first aggregation attempt of settlement 2 failed in the GPU server's
-compact shrink (`Broken pipe`). The service asked again and it succeeded.
-The cause was not established.
+| DA, 1..=2 | compressed | 19 s |
+| Range, 1..=2 | compressed | 9 s |
+| Signature, 1..=2 | compressed | 6 s |
+| Aggregation, settlement 1 | shrink | 11 s |
+| DA, 3..=4 and 5 | compressed | 7 s, 6 s |
+| Range, 3, 4, 5 | compressed | 7 s, 5 s, 11 s |
+| Signature, 3..=4 and 5 | compressed | 6 s, 5 s |
+| Aggregation, settlement 2 | shrink | 6 s |
 
 ### Cases
 
@@ -180,30 +176,31 @@ for twice.
 
 | Transaction | Gas used |
 | --- | --- |
-| `prepare` on the shrink verifier | 12,438,366 |
-| `acceptRange` on the settlement, through the adapter | 7,822,232 |
+| `prepare` on the shrink verifier | 12,442,732 |
+| `acceptRange` on the settlement, through the adapter | 7,828,376 |
 
 The gas is that of a small Batch: it does not depend on the size of the
 Batch.
 
 | Proof | Kind | Time |
 | --- | --- | --- |
-| DA, 1..=69, 256 blobs | compressed | 95 s, the first request of the server |
-| Signature, 1..=69 | compressed | 280 s |
-| Range, 1..=10 | compressed | 72 s |
-| Range, 11..=20 | compressed | 29 s |
-| Range, 21..=30 | compressed | 27 s |
-| Range, 31..=40 | compressed | 69 s |
-| Range, 41..=50 | compressed | 76 s |
-| Range, 51..=60 | compressed | 70 s |
-| Range, 61..=69 | compressed | 60 s |
-| Aggregation of 1 Batch in 7 ranges | shrink | 31 s |
+| DA, 1..=69, 256 blobs | compressed | 54 s, the first request of the server |
+| Signature, 1..=69 | compressed | 88 s |
+| Range, 1..=10 | compressed | 25 s |
+| Range, 11..=20 | compressed | 25 s |
+| Range, 21..=30 | compressed | 24 s |
+| Range, 31..=40 | compressed | 43 s |
+| Range, 41..=50 | compressed | 47 s |
+| Range, 51..=60 | compressed | 47 s |
+| Range, 61..=69 | compressed | 41 s |
+| Aggregation of 1 Batch in 7 ranges | shrink | 18 s |
 
-From the service's start to the accepted settlement: about 16 minutes.
+From the service's start to the accepted settlement: about 9 minutes.
 
-The DA proof has 165 shards of size 2^24. During the run the GPU server
-used at most 134 GiB of host memory, under a limit of 480 GB, and 31.2 GB
-of the 32.6 GB of the card.
+The GPU server ran under a limit of 150 GiB of host memory. An earlier run
+of the same Batch measured its use: at most 134 GiB of host memory, and
+31.2 GB of the 32.6 GB of the card, for a DA proof of 165 shards of size
+2^24.
 
 ## What the devnet needs
 

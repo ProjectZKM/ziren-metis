@@ -8,7 +8,7 @@ use crate::{
     HeightInput, INVALID_PAYLOAD, L1Source, NORMAL, OutboxState, ParentInput, RollupConfig,
     ScheduleWitness, Start,
 };
-use alloy_primitives::B256;
+use alloy_primitives::{B256, Bytes};
 use alloy_rlp::Header;
 use anyhow::{Context, Result};
 use metis_execution_stf::replay::{GenesisIdentity, RangeReplay};
@@ -54,8 +54,19 @@ impl Archive {
         Ok(serde_json::from_slice(self.read(name)?)?)
     }
 
+    /// The ordered execution requests of an archive file. An archive that
+    /// leaves the file out has none.
+    fn requests(&self, name: &str) -> Result<Vec<Vec<u8>>> {
+        let Some(raw) = self.files.get(name) else {
+            return Ok(vec![]);
+        };
+        let requests: Vec<Bytes> = serde_json::from_slice(raw)?;
+
+        Ok(requests.into_iter().map(Into::into).collect())
+    }
+
     fn authority(&self) -> Result<Authority> {
-        Ok(serde_json::from_slice(self.read("authority.json")?)?)
+        Authority::from_json(&self.json("authority.json")?)
     }
 
     /// The archive network, with no Outbox and Genesis at execution height 0.
@@ -198,18 +209,23 @@ impl Archive {
     pub fn height(&self, h: u64) -> Result<HeightInput> {
         let r = self.signed_record(h)?;
         let record = r.replay_inputs().as_ssz_bytes();
-        let header = match (r.header.kind, r.body.predicate()) {
-            (NORMAL, _) => self.read(&format!("{h}.header.rlp"))?.to_vec(),
-            (INVALID_PAYLOAD, INVALID_EXECUTION_HASH | INVALID_EXECUTION_BLOCK_SIZE) => {
-                self.read(&format!("{h}.candidate-header.rlp"))?.to_vec()
-            }
-            _ => vec![],
+        let (header, requests) = match (r.header.kind, r.body.predicate()) {
+            (NORMAL, _) => (
+                self.read(&format!("{h}.header.rlp"))?.to_vec(),
+                self.requests(&format!("{h}.requests.json"))?,
+            ),
+            (INVALID_PAYLOAD, INVALID_EXECUTION_HASH | INVALID_EXECUTION_BLOCK_SIZE) => (
+                self.read(&format!("{h}.candidate-header.rlp"))?.to_vec(),
+                self.requests(&format!("{h}.candidate-requests.json"))?,
+            ),
+            _ => (vec![], vec![]),
         };
+
         Ok(HeightInput {
             record,
             witness: self.read(&format!("{h}.witness.rlp"))?.to_vec(),
             header,
-            requests: vec![],
+            requests,
             history: self
                 .json(&format!("{h}.history.json"))
                 .ok()

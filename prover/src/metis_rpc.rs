@@ -41,6 +41,9 @@ pub struct ReplayInput {
     /// RLP execution header of the candidate this height rejected for its
     /// execution hash.
     pub candidate_header: Option<Vec<u8>>,
+    /// Ordered execution requests the header or the candidate header commits
+    /// to. `None` for a height with neither.
+    pub requests: Option<Vec<Vec<u8>>>,
     /// L1 History archived with this height.
     pub history: Option<String>,
     /// The L1 source published as of this height.
@@ -76,6 +79,7 @@ struct RawInput {
     witness_parts: U64,
     header: Option<Bytes>,
     candidate_header: Option<Bytes>,
+    requests: Option<Vec<Bytes>>,
     history: Option<Box<serde_json::value::RawValue>>,
     published: RawSource,
     pending_history: Option<Box<serde_json::value::RawValue>>,
@@ -130,6 +134,9 @@ impl TryFrom<RawInput> for ReplayInput {
             witness_parts: raw.witness_parts.to(),
             header: raw.header.map(|h| h.to_vec()),
             candidate_header: raw.candidate_header.map(|h| h.to_vec()),
+            requests: raw
+                .requests
+                .map(|requests| requests.iter().map(|r| r.to_vec()).collect()),
             history: raw.history.map(|h| bare(h.get())).transpose()?,
             published_auth_version: p.authentication_version,
             published: L1Source {
@@ -374,11 +381,13 @@ mod tests {
             wire[key] = Value::Null;
         }
         wire["candidateHeader"] = json!("0xc0");
+        wire["requests"] = json!(["0x7001"]);
         let input = decode_input(wire).unwrap();
         assert_eq!(input.record, None);
         assert_eq!(input.replay, vec![1]);
         assert_eq!(input.header, None);
         assert_eq!(input.candidate_header.as_deref(), Some(&[0xc0u8][..]));
+        assert_eq!(input.requests, Some(vec![vec![0x70, 1]]));
         assert_eq!(input.history, None);
         assert_eq!(input.pending_history, None);
     }

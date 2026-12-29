@@ -4,7 +4,7 @@
 //!
 //! The Manifest, the blob packing, the Batch stream and the record chain are
 //! Metis's (`metis-da-blob`): this crate calls `BatchManifest::decode`,
-//! `verify_blob_hashes`, `unpack_payload` and `bind_stream_with`. What it
+//! `unpack_payload`, `bind_stream_with` and `available`. What it
 //! adds is how a blob is authenticated against its versioned hash. Metis
 //! recomputes the KZG commitment of the whole blob; here the blob is opened
 //! at one point, which the zkVM precompiles make far cheaper:
@@ -156,10 +156,12 @@ pub fn verify(input: &DaInput) -> Result<DaPublicValues> {
     ensure!(rest.is_empty(), "blob hash bytes are not whole hashes");
     let hashes: Vec<B256> = hashes.iter().copied().map(B256::from).collect();
 
-    // The encoded length is in range, there is one hash per blob position and
-    // the ordered hashes have the Manifest's root.
-    manifest.verify_blob_hashes(&hashes)?;
-    ensure!(blobs.len() == hashes.len(), "invalid carrier length");
+    // The encoded length is in range and there is one hash and one blob per
+    // position. `available` checks the root of the ordered hashes at the end.
+    ensure!(
+        blobs.len() == hashes.len() && hashes.len() == manifest.blob_count()?,
+        "invalid carrier length"
+    );
     let batch = manifest.id();
     let length = usize::try_from(manifest.encoded_length)?;
     let (kzg, rest) = input.kzg.as_chunks::<KZG_BYTES_PER_BLOB>();
@@ -197,12 +199,16 @@ pub fn verify(input: &DaInput) -> Result<DaPublicValues> {
     );
 
     let schedule = input.schedule.open()?;
-    manifest.bind_stream_with(
+    let replayed = manifest.bind_stream_with(
         schedule.replay(manifest.network_instance_id)?,
         &stream,
         MAX_BATCH_BYTES,
         |_| Ok(()),
     )?;
+
+    // The stream is the Batch's: it came from the blobs opened above, whose
+    // ordered hashes have the Manifest's root.
+    manifest.available(batch, &hashes, replayed)?;
 
     Ok(DaPublicValues {
         network: manifest.network_instance_id,
