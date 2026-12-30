@@ -134,11 +134,25 @@ mod tests {
         "preset": "minimal",
         "chain": {
             "chainId": 754157,
+            "homesteadBlock": 0,
+            "eip150Block": 0,
+            "eip155Block": 0,
+            "eip158Block": 0,
+            "byzantiumBlock": 0,
+            "constantinopleBlock": 0,
+            "petersburgBlock": 0,
+            "istanbulBlock": 0,
+            "muirGlacierBlock": 0,
+            "berlinBlock": 0,
+            "londonBlock": 0,
+            "arrowGlacierBlock": 0,
+            "grayGlacierBlock": 0,
+            "mergeNetsplitBlock": 0,
+            "shanghaiTime": 0,
             "cancunTime": 0,
             "pragueTime": 0,
             "osakaTime": 0,
-            "bpo1Time": 10,
-            "amsterdamTime": 1795874074,
+            "amsterdamTime": 0,
             "blobSchedule": {
                 "cancun": {"target": 3, "max": 6, "baseFeeUpdateFraction": 3338477},
                 "prague": {"target": 6, "max": 9, "baseFeeUpdateFraction": 5007716},
@@ -158,7 +172,7 @@ mod tests {
     }"#;
 
     const CONFIG_HASH: B256 =
-        b256!("72d71c977afd3cf34df72e0f2ef0477fbcb9013d87302ec1036091ea783c3e21");
+        b256!("8ac6d864533a69ccddf06c4bb907d6d5f7b377193b938d6788f9ead8815866ba");
 
     fn programs() -> Programs {
         Programs {
@@ -189,16 +203,16 @@ mod tests {
         let p = programs();
         assert_eq!(
             child_programs_commitment(&p),
-            b256!("0bd97d8145d02aaaa8d3a2000e116ddc6f4cd1c6541cba54b9570bc84ebc9879")
+            b256!("64a05bc0375bb1b1b4853169c47ca00f1927189b782836f729d473172b85338f")
         );
         let program = program_commitment(&p, B256::repeat_byte(0xa5));
         assert_eq!(
             program,
-            b256!("4d3fccd4d81ce14c56ba42889001f3cd3e6385bcb962d5e6d2c3977afae7ec1d")
+            b256!("e6560f7e0600d0696c7acabd79bd08b4b372dcf093ba7946b8b2ad95389c162f")
         );
         assert_eq!(
             proof_config_hash(3, 2, program),
-            b256!("9eb1373236a20b7251bee3141f3b0c0a819ea4666cf1d1ad07be3c93ada9257a")
+            b256!("ab2b611468ebb33ae168e7c0ec9c6c5af8ae8e85b12a5fb35baa8a6243043a1b")
         );
     }
 }

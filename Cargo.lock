@@ -4478,7 +4478,6 @@ dependencies = [
 [[package]]
 name = "metis-da-blob"
 version = "0.1.0"
-source = "git+https://github.com/felicityin/metis.git?branch=feat%2Fmulti-batch-settlement-v2#20a4d326ad85088c7ad298426a4b3239bb15281a"
 dependencies = [
  "alloy-eips",
  "alloy-primitives",
@@ -4495,7 +4494,6 @@ dependencies = [
 [[package]]
 name = "metis-da-fees"
 version = "0.1.0"
-source = "git+https://github.com/felicityin/metis.git?branch=feat%2Fmulti-batch-settlement-v2#20a4d326ad85088c7ad298426a4b3239bb15281a"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -4506,7 +4504,6 @@ dependencies = [
 [[package]]
 name = "metis-execution-stf"
 version = "0.1.0"
-source = "git+https://github.com/felicityin/metis.git?branch=feat%2Fmulti-batch-settlement-v2#20a4d326ad85088c7ad298426a4b3239bb15281a"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -4550,7 +4547,6 @@ dependencies = [
 [[package]]
 name = "metis-native-state"
 version = "0.1.0"
-source = "git+https://github.com/felicityin/metis.git?branch=feat%2Fmulti-batch-settlement-v2#20a4d326ad85088c7ad298426a4b3239bb15281a"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -4562,7 +4558,6 @@ dependencies = [
 [[package]]
 name = "metis-protocol"
 version = "0.1.0"
-source = "git+https://github.com/felicityin/metis.git?branch=feat%2Fmulti-batch-settlement-v2#20a4d326ad85088c7ad298426a4b3239bb15281a"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",

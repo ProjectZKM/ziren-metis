@@ -1,36 +1,78 @@
 {
-  "programs": {
-    "aggregationVkey": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
-    "rangeVkeyCommitment": "0xa2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
-    "daVkeyCommitment": "0xa3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
-    "signatureVkeyCommitment": "0xa4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
-    "configHash": "0x72d71c977afd3cf34df72e0f2ef0477fbcb9013d87302ec1036091ea783c3e21"
-  },
   "config": {
-    "chainId": "1088",
-    "executionGenesis": "7",
     "authority": {
-      "preset": "1",
+      "amsterdamTime": "0",
+      "blobForks": [
+        {
+          "baseFeeUpdateFraction": "3338477",
+          "hasSchedule": true,
+          "hasTime": true,
+          "max": "6",
+          "time": "0"
+        },
+        {
+          "baseFeeUpdateFraction": "5007716",
+          "hasSchedule": true,
+          "hasTime": true,
+          "max": "9",
+          "time": "0"
+        },
+        {
+          "baseFeeUpdateFraction": "0",
+          "hasSchedule": false,
+          "hasTime": false,
+          "max": "0",
+          "time": "0"
+        },
+        {
+          "baseFeeUpdateFraction": "0",
+          "hasSchedule": false,
+          "hasTime": false,
+          "max": "0",
+          "time": "0"
+        },
+        {
+          "baseFeeUpdateFraction": "111",
+          "hasSchedule": true,
+          "hasTime": false,
+          "max": "12",
+          "time": "0"
+        },
+        {
+          "baseFeeUpdateFraction": "0",
+          "hasSchedule": false,
+          "hasTime": false,
+          "max": "0",
+          "time": "0"
+        },
+        {
+          "baseFeeUpdateFraction": "0",
+          "hasSchedule": false,
+          "hasTime": false,
+          "max": "0",
+          "time": "0"
+        }
+      ],
       "chainId": "754157",
+      "checkpoint": "0x7777777777777777777777777777777777777777777777777777777777777777",
       "executionGenesis": "0x5555555555555555555555555555555555555555555555555555555555555555",
+      "forkVersion": "0x070b81ed",
       "genesisTime": "1795873690",
       "genesisValidatorsRoot": "0x6666666666666666666666666666666666666666666666666666666666666666",
-      "slotSeconds": "3",
-      "checkpoint": "0x7777777777777777777777777777777777777777777777777777777777777777",
-      "forkVersion": "0x070b81ed",
+      "hasAmsterdam": true,
       "hasOsaka": true,
       "osakaTime": "0",
-      "hasAmsterdam": true,
-      "amsterdamTime": "1795874074",
-      "blobForks": [
-        {"hasTime": true, "time": "0", "hasSchedule": true, "max": "6", "baseFeeUpdateFraction": "3338477"},
-        {"hasTime": true, "time": "0", "hasSchedule": true, "max": "9", "baseFeeUpdateFraction": "5007716"},
-        {"hasTime": true, "time": "10", "hasSchedule": false, "max": "0", "baseFeeUpdateFraction": "0"},
-        {"hasTime": false, "time": "0", "hasSchedule": false, "max": "0", "baseFeeUpdateFraction": "0"},
-        {"hasTime": false, "time": "0", "hasSchedule": true, "max": "12", "baseFeeUpdateFraction": "111"},
-        {"hasTime": false, "time": "0", "hasSchedule": false, "max": "0", "baseFeeUpdateFraction": "0"},
-        {"hasTime": false, "time": "0", "hasSchedule": false, "max": "0", "baseFeeUpdateFraction": "0"}
-      ]
-    }
+      "preset": "1",
+      "slotSeconds": "3"
+    },
+    "chainId": "1088",
+    "executionGenesis": "7"
+  },
+  "programs": {
+    "aggregationVkey": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "configHash": "0x8ac6d864533a69ccddf06c4bb907d6d5f7b377193b938d6788f9ead8815866ba",
+    "daVkeyCommitment": "0xa3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+    "rangeVkeyCommitment": "0xa2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+    "signatureVkeyCommitment": "0xa4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"
   }
 }
