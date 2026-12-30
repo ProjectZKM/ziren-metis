@@ -1,7 +1,7 @@
 {
   "config": {
     "authority": {
-      "amsterdamTime": "0",
+      "amsterdamTime": "1797361944",
       "blobForks": [
         {
           "baseFeeUpdateFraction": "3338477",
@@ -15,27 +15,27 @@
           "hasSchedule": true,
           "hasTime": true,
           "max": "9",
-          "time": "0"
+          "time": "1742999832"
         },
         {
-          "baseFeeUpdateFraction": "0",
-          "hasSchedule": false,
-          "hasTime": false,
-          "max": "0",
-          "time": "0"
-        },
-        {
-          "baseFeeUpdateFraction": "0",
-          "hasSchedule": false,
-          "hasTime": false,
-          "max": "0",
-          "time": "0"
-        },
-        {
-          "baseFeeUpdateFraction": "111",
+          "baseFeeUpdateFraction": "8346193",
           "hasSchedule": true,
+          "hasTime": true,
+          "max": "15",
+          "time": "1762365720"
+        },
+        {
+          "baseFeeUpdateFraction": "11684671",
+          "hasSchedule": true,
+          "hasTime": true,
+          "max": "21",
+          "time": "1762955544"
+        },
+        {
+          "baseFeeUpdateFraction": "0",
+          "hasSchedule": false,
           "hasTime": false,
-          "max": "12",
+          "max": "0",
           "time": "0"
         },
         {
@@ -53,24 +53,24 @@
           "time": "0"
         }
       ],
-      "chainId": "754157",
-      "checkpoint": "0x7777777777777777777777777777777777777777777777777777777777777777",
-      "executionGenesis": "0x5555555555555555555555555555555555555555555555555555555555555555",
-      "forkVersion": "0x070b81ed",
-      "genesisTime": "1795873690",
-      "genesisValidatorsRoot": "0x6666666666666666666666666666666666666666666666666666666666666666",
+      "chainId": "560048",
+      "checkpoint": "0xdf21318f72c0e887d46a29c0d24d7bc13f469058892f7b3a428407f2c897e003",
+      "executionGenesis": "0xbbe312868b376a3001692a646dd2d7d1e4406380dfd86b98aa8a34d1557c971b",
+      "forkVersion": "0x80000910",
+      "genesisTime": "1742213400",
+      "genesisValidatorsRoot": "0x212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f",
       "hasAmsterdam": true,
       "hasOsaka": true,
-      "osakaTime": "0",
-      "preset": "1",
-      "slotSeconds": "3"
+      "osakaTime": "1761677592",
+      "preset": "0",
+      "slotSeconds": "12"
     },
     "chainId": "1088",
     "executionGenesis": "7"
   },
   "programs": {
     "aggregationVkey": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
-    "configHash": "0x8ac6d864533a69ccddf06c4bb907d6d5f7b377193b938d6788f9ead8815866ba",
+    "configHash": "0x71b7de23b7d62c87f8588c5262fcb1938e010d8c5e351d9b1a68f43e78570e08",
     "daVkeyCommitment": "0xa3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
     "rangeVkeyCommitment": "0xa2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
     "signatureVkeyCommitment": "0xa4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4"

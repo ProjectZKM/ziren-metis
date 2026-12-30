@@ -130,49 +130,10 @@ mod tests {
         "ChainID": 1088
     }"#;
 
-    const AUTHORITY: &str = r#"{
-        "preset": "minimal",
-        "chain": {
-            "chainId": 754157,
-            "homesteadBlock": 0,
-            "eip150Block": 0,
-            "eip155Block": 0,
-            "eip158Block": 0,
-            "byzantiumBlock": 0,
-            "constantinopleBlock": 0,
-            "petersburgBlock": 0,
-            "istanbulBlock": 0,
-            "muirGlacierBlock": 0,
-            "berlinBlock": 0,
-            "londonBlock": 0,
-            "arrowGlacierBlock": 0,
-            "grayGlacierBlock": 0,
-            "mergeNetsplitBlock": 0,
-            "shanghaiTime": 0,
-            "cancunTime": 0,
-            "pragueTime": 0,
-            "osakaTime": 0,
-            "amsterdamTime": 0,
-            "blobSchedule": {
-                "cancun": {"target": 3, "max": 6, "baseFeeUpdateFraction": 3338477},
-                "prague": {"target": 6, "max": 9, "baseFeeUpdateFraction": 5007716},
-                "bpo3": {"target": 9, "max": 12, "baseFeeUpdateFraction": 111}
-            }
-        },
-        "genesis": "0x5555555555555555555555555555555555555555555555555555555555555555",
-        "beaconGenesis": {
-            "genesis_time": "1795873690",
-            "genesis_validators_root": "0x6666666666666666666666666666666666666666666666666666666666666666"
-        },
-        "slotSeconds": 3,
-        "lightClient": {
-            "Checkpoint": "0x7777777777777777777777777777777777777777777777777777777777777777",
-            "ForkVersion": "0x070b81ed"
-        }
-    }"#;
+    const AUTHORITY: &str = r#"{"preset":"mainnet","Chain":{"chainId":560048,"homesteadBlock":0,"daoForkSupport":true,"eip150Block":0,"eip155Block":0,"eip158Block":0,"eip170Block":0,"byzantiumBlock":0,"constantinopleBlock":0,"petersburgBlock":0,"istanbulBlock":0,"muirGlacierBlock":0,"berlinBlock":0,"londonBlock":0,"mergeNetsplitBlock":0,"shanghaiTime":0,"cancunTime":0,"pragueTime":1742999832,"osakaTime":1761677592,"bpo1Time":1762365720,"bpo2Time":1762955544,"amsterdamTime":1797361944,"terminalTotalDifficulty":0,"depositContractAddress":"0x00000000219ab540356cbb839cbe05303d7705fa","ethash":{},"blobSchedule":{"cancun":{"target":3,"max":6,"baseFeeUpdateFraction":3338477},"prague":{"target":6,"max":9,"baseFeeUpdateFraction":5007716},"bpo1":{"target":10,"max":15,"baseFeeUpdateFraction":8346193},"bpo2":{"target":14,"max":21,"baseFeeUpdateFraction":11684671}}},"Genesis":"0xbbe312868b376a3001692a646dd2d7d1e4406380dfd86b98aa8a34d1557c971b","BeaconGenesis":{"genesis_time":"1742213400","genesis_validators_root":"0x212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f"},"SlotSeconds":12,"LightClient":{"Checkpoint":"0xdf21318f72c0e887d46a29c0d24d7bc13f469058892f7b3a428407f2c897e003","ForkVersion":"0x80000910"}}"#;
 
     const CONFIG_HASH: B256 =
-        b256!("8ac6d864533a69ccddf06c4bb907d6d5f7b377193b938d6788f9ead8815866ba");
+        b256!("71b7de23b7d62c87f8588c5262fcb1938e010d8c5e351d9b1a68f43e78570e08");
 
     fn programs() -> Programs {
         Programs {
@@ -203,16 +164,16 @@ mod tests {
         let p = programs();
         assert_eq!(
             child_programs_commitment(&p),
-            b256!("64a05bc0375bb1b1b4853169c47ca00f1927189b782836f729d473172b85338f")
+            b256!("2e063e99b94e47800725dd62ed2a28b7366fc9ae21de753cc23f48a9d9a2ef4e")
         );
         let program = program_commitment(&p, B256::repeat_byte(0xa5));
         assert_eq!(
             program,
-            b256!("e6560f7e0600d0696c7acabd79bd08b4b372dcf093ba7946b8b2ad95389c162f")
+            b256!("a7238839d4ba17a7b22d245e3fb13aeab7eeb20d305a26bbf7e1b629dadaa41c")
         );
         assert_eq!(
             proof_config_hash(3, 2, program),
-            b256!("ab2b611468ebb33ae168e7c0ec9c6c5af8ae8e85b12a5fb35baa8a6243043a1b")
+            b256!("4b834e824bae3497b87264a8776ccc72946570add638c718da5a18f958458b35")
         );
     }
 }

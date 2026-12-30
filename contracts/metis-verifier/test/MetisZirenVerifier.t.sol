@@ -42,10 +42,10 @@ contract MetisZirenVerifierTest is Test {
         bytes32(uint256(0xa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5));
 
     // Computed with `cast` from the words, independently of the contracts, and pinned in the prover too.
-    bytes32 constant CONFIG_HASH = 0x8ac6d864533a69ccddf06c4bb907d6d5f7b377193b938d6788f9ead8815866ba;
-    bytes32 constant CHILD_PROGRAMS = 0x64a05bc0375bb1b1b4853169c47ca00f1927189b782836f729d473172b85338f;
-    bytes32 constant PROGRAM = 0xe6560f7e0600d0696c7acabd79bd08b4b372dcf093ba7946b8b2ad95389c162f;
-    bytes32 constant PROOF_CONFIG_HASH = 0xab2b611468ebb33ae168e7c0ec9c6c5af8ae8e85b12a5fb35baa8a6243043a1b;
+    bytes32 constant CONFIG_HASH = 0x71b7de23b7d62c87f8588c5262fcb1938e010d8c5e351d9b1a68f43e78570e08;
+    bytes32 constant CHILD_PROGRAMS = 0x2e063e99b94e47800725dd62ed2a28b7366fc9ae21de753cc23f48a9d9a2ef4e;
+    bytes32 constant PROGRAM = 0xa7238839d4ba17a7b22d245e3fb13aeab7eeb20d305a26bbf7e1b629dadaa41c;
+    bytes32 constant PROOF_CONFIG_HASH = 0x4b834e824bae3497b87264a8776ccc72946570add638c718da5a18f958458b35;
 
     uint32 constant PROTOCOL_VERSION = 3;
     uint32 constant HISTORY_VERSION = 2;
@@ -56,19 +56,22 @@ contract MetisZirenVerifierTest is Test {
     }
 
     function vectorAuthority() private pure returns (L1Authority memory a) {
-        a.preset = 1;
-        a.chainId = 754157;
-        a.executionGenesis = bytes32(uint256(0x5555555555555555555555555555555555555555555555555555555555555555));
-        a.genesisTime = 1795873690;
-        a.genesisValidatorsRoot = bytes32(uint256(0x6666666666666666666666666666666666666666666666666666666666666666));
-        a.slotSeconds = 3;
-        a.checkpoint = bytes32(uint256(0x7777777777777777777777777777777777777777777777777777777777777777));
-        a.forkVersion = 0x070b81ed;
+        a.preset = 0;
+        a.chainId = 560048;
+        a.executionGenesis = bytes32(0xbbe312868b376a3001692a646dd2d7d1e4406380dfd86b98aa8a34d1557c971b);
+        a.genesisTime = 1742213400;
+        a.genesisValidatorsRoot = bytes32(0x212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f);
+        a.slotSeconds = 12;
+        a.checkpoint = bytes32(0xdf21318f72c0e887d46a29c0d24d7bc13f469058892f7b3a428407f2c897e003);
+        a.forkVersion = 0x80000910;
         a.hasOsaka = true;
-        (a.hasAmsterdam, a.amsterdamTime) = (true, 0);
+        a.osakaTime = 1761677592;
+        a.hasAmsterdam = true;
+        a.amsterdamTime = 1797361944;
         a.blobForks[0] = L1BlobFork(true, 0, true, 6, 3338477);
-        a.blobForks[1] = L1BlobFork(true, 0, true, 9, 5007716);
-        a.blobForks[4] = L1BlobFork(false, 0, true, 12, 111);
+        a.blobForks[1] = L1BlobFork(true, 1742999832, true, 9, 5007716);
+        a.blobForks[2] = L1BlobFork(true, 1762365720, true, 15, 8346193);
+        a.blobForks[3] = L1BlobFork(true, 1762955544, true, 21, 11684671);
     }
 
     function vectorPrograms() private pure returns (Programs memory) {
@@ -98,12 +101,12 @@ contract MetisZirenVerifierTest is Test {
 
     function testL1AuthorityHashVectors() public pure {
         L1Authority memory a = vectorAuthority();
-        bytes32 full = 0xc6436835dc1d8fa7658f45a41696d33afc5777c832491d6455973bf6c863f871;
+        bytes32 full = 0xb046372048a155c509bb8658861cb15bf0b32d88728cb2c63950e0b813248505;
         assertEq(l1AuthorityHash(a), full);
 
         // An absent time or schedule hashes as zero, whatever the fields hold.
-        (a.blobForks[2].max, a.blobForks[2].baseFeeUpdateFraction) = (3, 4);
-        a.blobForks[3] = L1BlobFork(false, 9, false, 9, 9);
+        (a.blobForks[4].max, a.blobForks[4].baseFeeUpdateFraction) = (3, 4);
+        a.blobForks[5] = L1BlobFork(false, 9, false, 9, 9);
         a.blobForks[4].time = 5;
         assertEq(l1AuthorityHash(a), full);
 
