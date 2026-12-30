@@ -52,12 +52,12 @@ struct L1Authority {
 /// @dev Domain tag of `l1AuthorityHash`.
 bytes32 constant L1_AUTHORITY_TAG = keccak256("METIS_L1_AUTHORITY_V1");
 
-/// @dev Hash of an L1 authority, a word of `configHash`: the tag and the fields in their order, 48 words. An
-///      absent value hashes as a zero word. Same as the range program's `authority_hash`, with shared vectors.
+/// @dev The 48 words of an L1 authority that `l1AuthorityHash` hashes: the tag and the fields in their order. An
+///      absent value is a zero word. Same as the range program's `authority_words`, with shared vectors.
 ///      The words are encoded in parts because one `abi.encode` of 48 values does not fit the stack.
 /// @param a L1 authority.
-/// @return L1 authority hash.
-function l1AuthorityHash(L1Authority memory a) pure returns (bytes32) {
+/// @return The 1536 bytes of the words.
+function l1AuthorityWords(L1Authority memory a) pure returns (bytes memory) {
     bytes memory words = abi.encode(
         L1_AUTHORITY_TAG,
         a.preset,
@@ -88,7 +88,15 @@ function l1AuthorityHash(L1Authority memory a) pure returns (bytes32) {
         );
     }
 
-    return keccak256(words);
+    return words;
+}
+
+/// @dev Hash of an L1 authority, a word of `configHash`: `keccak256` of `l1AuthorityWords`. Same as the range
+///      program's `authority_hash`, with shared vectors.
+/// @param a L1 authority.
+/// @return L1 authority hash.
+function l1AuthorityHash(L1Authority memory a) pure returns (bytes32) {
+    return keccak256(l1AuthorityWords(a));
 }
 
 /// @dev What the range program replays under apart from the protocol schedule, which a proof commits to by
