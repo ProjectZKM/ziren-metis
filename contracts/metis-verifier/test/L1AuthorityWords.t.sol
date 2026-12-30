@@ -2,11 +2,12 @@
 pragma solidity ^0.8.20;
 
 import {Test, console2} from "forge-std/Test.sol";
+import {HoodiFile} from "./HoodiFile.sol";
 import {L1Authority, L1BlobFork, l1AuthorityWords, l1AuthorityHash} from "../src/MetisConfig.sol";
 
 /// @dev Exports the words and the hash of the vector authority: the Prover side of the shared vector
 ///      `spec/testvectors/l1-authority/authority-words.json`, which the Metis Rust tests read.
-contract L1AuthorityWordsExport is Test {
+contract L1AuthorityWordsExport is HoodiFile {
     function vectorAuthority() private pure returns (L1Authority memory a) {
         a.preset = 1;
         a.chainId = 754157;
@@ -23,7 +24,7 @@ contract L1AuthorityWordsExport is Test {
         a.blobForks[4] = L1BlobFork(false, 0, true, 12, 111);
     }
 
-    function testExportL1AuthorityWords() public {
+    function testExportL1AuthorityWords() public pure {
         L1Authority memory a = vectorAuthority();
         bytes memory words = l1AuthorityWords(a);
         console2.logBytes(words);
@@ -50,8 +51,10 @@ contract L1AuthorityWordsExport is Test {
         a.blobForks[3] = L1BlobFork(true, 1762955544, true, 21, 11684671);
     }
 
-    function testExportHoodiWords() public {
-        L1Authority memory a = hoodiAuthority();
+    function testExportHoodiWords() public view {
+        L1Authority memory a = hoodiFromFile();
+        // The file parses to the hand-written Hoodi authority.
+        assertEq(l1AuthorityWords(a), l1AuthorityWords(hoodiAuthority()));
         console2.logBytes(l1AuthorityWords(a));
         console2.logBytes32(l1AuthorityHash(a));
     }

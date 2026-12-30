@@ -2,6 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
+import {HoodiFile} from "./HoodiFile.sol";
 import {IZKMVerifierWithHash} from "@zkm-contracts/IZKMVerifier.sol";
 import {MetisZirenVerifier} from "../src/MetisZirenVerifier.sol";
 import {Deploy} from "../script/Deploy.s.sol";
@@ -33,7 +34,7 @@ contract OneProofVerifier {
     }
 }
 
-contract MetisZirenVerifierTest is Test {
+contract MetisZirenVerifierTest is HoodiFile {
     bytes32 constant AGGREGATION = bytes32(uint256(0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1));
     bytes32 constant RANGE = bytes32(uint256(0xa2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2));
     bytes32 constant DA = bytes32(uint256(0xa3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3));
@@ -55,23 +56,9 @@ contract MetisZirenVerifierTest is Test {
         return IZKMVerifierWithHash(address(v));
     }
 
-    function vectorAuthority() private pure returns (L1Authority memory a) {
-        a.preset = 0;
-        a.chainId = 560048;
-        a.executionGenesis = bytes32(0xbbe312868b376a3001692a646dd2d7d1e4406380dfd86b98aa8a34d1557c971b);
-        a.genesisTime = 1742213400;
-        a.genesisValidatorsRoot = bytes32(0x212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f);
-        a.slotSeconds = 12;
-        a.checkpoint = bytes32(0xdf21318f72c0e887d46a29c0d24d7bc13f469058892f7b3a428407f2c897e003);
-        a.forkVersion = 0x80000910;
-        a.hasOsaka = true;
-        a.osakaTime = 1761677592;
-        a.hasAmsterdam = true;
-        a.amsterdamTime = 1797361944;
-        a.blobForks[0] = L1BlobFork(true, 0, true, 6, 3338477);
-        a.blobForks[1] = L1BlobFork(true, 1742999832, true, 9, 5007716);
-        a.blobForks[2] = L1BlobFork(true, 1762365720, true, 15, 8346193);
-        a.blobForks[3] = L1BlobFork(true, 1762955544, true, 21, 11684671);
+    /// @dev The Hoodi testnet authority, read from prover/tests/data/hoodi.json.
+    function vectorAuthority() internal view returns (L1Authority memory) {
+        return hoodiFromFile();
     }
 
     function vectorPrograms() private pure returns (Programs memory) {
@@ -99,7 +86,7 @@ contract MetisZirenVerifierTest is Test {
         return new MetisZirenVerifier(hashed(ziren), vectorPrograms(), PROTOCOL_VERSION, HISTORY_VERSION);
     }
 
-    function testL1AuthorityHashVectors() public pure {
+    function testL1AuthorityHashVectors() public view {
         L1Authority memory a = vectorAuthority();
         bytes32 full = 0xb046372048a155c509bb8658861cb15bf0b32d88728cb2c63950e0b813248505;
         assertEq(l1AuthorityHash(a), full);
@@ -119,7 +106,7 @@ contract MetisZirenVerifierTest is Test {
         assertNotEq(l1AuthorityHash(a), full);
     }
 
-    function testConfigHashVectors() public pure {
+    function testConfigHashVectors() public view {
         MetisConfig memory c = MetisConfig(1088, 7, vectorAuthority());
         assertEq(configHash(c), CONFIG_HASH);
 
