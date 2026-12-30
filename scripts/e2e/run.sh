@@ -165,7 +165,7 @@ stage_l1() {
   [ -d contracts/dependencies ] || make bootstrap-contracts
   (cd contracts && forge build)
   go build -o "$NODE_BIN" ./cmd/metis-node
-  GOBIN=$RUN/bin go install github.com/islishude/eth-genesis-generator/cmd/ethgen@v0.0.3
+  GOBIN=$RUN/bin go install github.com/islishude/eth-genesis-generator/cmd/ethgen@v0.0.5
 
   mkdir -p build
   mktemp -d build/settlement.XXXXXX > "$RUN/work"
