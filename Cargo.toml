@@ -17,12 +17,12 @@ anyhow = "1"
 metis-da-blob = { git = "https://github.com/metisl2/metis", rev = "3ca58cbfa4bf64e2d501e0ac59abc24041a6f5a0", default-features = false }
 metis-protocol = { git = "https://github.com/metisl2/metis", rev = "3ca58cbfa4bf64e2d501e0ac59abc24041a6f5a0" }
 metis-execution-stf = { git = "https://github.com/metisl2/metis", rev = "3ca58cbfa4bf64e2d501e0ac59abc24041a6f5a0" }
-zkm-pcs = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.1" }
-zkm-prover = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.1" }
-zkm-core-machine = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.1" }
-zkm-core-executor = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.1" }
-zkm-recursion-core = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.1" }
-zkm-primitives = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.1" }
+zkm-pcs = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
+zkm-prover = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
+zkm-core-machine = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
+zkm-core-executor = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
+zkm-recursion-core = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
+zkm-primitives = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
 p3-field = { git = "https://github.com/ProjectZKM/Plonky3" }
 p3-keccak = { git = "https://github.com/ProjectZKM/Plonky3" }
 p3-symmetric = { git = "https://github.com/ProjectZKM/Plonky3" }

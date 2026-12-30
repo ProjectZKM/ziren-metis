@@ -85,14 +85,17 @@ pub use metis_protocol::l1::{
 /// The config serializes as the network file it was parsed from.
 mod authority_json {
     use metis_protocol::l1::Authority;
-    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use serde::{Deserialize, Deserializer, Serializer};
 
+    // The network file travels as its text. A `serde_json::Value` cannot be
+    // deserialized by bincode, which the guest reads its input with.
     pub fn serialize<S: Serializer>(a: &Authority, s: S) -> Result<S::Ok, S::Error> {
-        a.as_json().serialize(s)
+        s.serialize_str(&a.as_json().to_string())
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Authority, D::Error> {
-        let v = serde_json::Value::deserialize(d)?;
+        let text = String::deserialize(d)?;
+        let v: serde_json::Value = serde_json::from_str(&text).map_err(serde::de::Error::custom)?;
         Authority::from_json(&v).map_err(serde::de::Error::custom)
     }
 }
@@ -517,6 +520,23 @@ pub fn replay(input: &RangeInput) -> Result<RangeOutput> {
 
 #[cfg(test)]
 mod tests {
+    /// The guest reads its input with bincode, which cannot deserialize a
+    /// `serde_json::Value`: the config must survive a bincode round trip.
+    #[test]
+    fn rollup_config_survives_bincode() {
+        let config = RollupConfig {
+            instance: B256::repeat_byte(0x11),
+            chain_id: 754157,
+            execution_genesis: 0,
+            outbox: None,
+            authority: vector_authority(),
+        };
+        let bytes = bincode::serialize(&config).unwrap();
+        let back: RollupConfig = bincode::deserialize(&bytes).unwrap();
+        assert_eq!(back, config);
+        assert_eq!(back.hash(), config.hash());
+    }
+
     use serde_json::Value;
     use super::*;
     use alloy_primitives::b256;
