@@ -5,9 +5,25 @@ import {Test, console2} from "forge-std/Test.sol";
 import {HoodiFile} from "./HoodiFile.sol";
 import {L1Authority, L1BlobFork, l1AuthorityWords, l1AuthorityHash} from "../src/MetisConfig.sol";
 
-/// @dev Exports the words and the hash of the vector authority: the Prover side of the shared vector
-///      `spec/testvectors/l1-authority/authority-words.json`, which the Metis Rust tests read.
+/// @dev Checks the words and the hash of each vector authority against the vector the Metis Rust tests read,
+///      `spec/testvectors/l1-authority/authority-words.json`, of which prover/tests/data holds a copy. Each test
+///      also logs what it computed, which is where the file's words and hash come from.
 contract L1AuthorityWordsExport is HoodiFile {
+    string private constant VECTORS_PATH = "../../prover/tests/data/authority-words.json";
+
+    /// @dev Logs the words and the hash of `a`, then asserts them against vector `index`, named `name`.
+    function checkVector(L1Authority memory a, string memory index, string memory name) private view {
+        console2.logBytes(l1AuthorityWords(a));
+        console2.logBytes32(l1AuthorityHash(a));
+
+        string memory json = vm.readFile(VECTORS_PATH);
+        string memory vector = string.concat(".vectors[", index, "]");
+        assertEq(vm.parseJsonString(json, string.concat(vector, ".name")), name);
+        bytes32[] memory words = vm.parseJsonBytes32Array(json, string.concat(vector, ".words"));
+        assertEq(l1AuthorityWords(a), abi.encodePacked(words));
+        assertEq(l1AuthorityHash(a), vm.parseJsonBytes32(json, string.concat(vector, ".hash")));
+    }
+
     function vectorAuthority() private pure returns (L1Authority memory a) {
         a.preset = 1;
         a.chainId = 754157;
@@ -24,11 +40,8 @@ contract L1AuthorityWordsExport is HoodiFile {
         a.blobForks[4] = L1BlobFork(false, 0, true, 12, 111);
     }
 
-    function testExportL1AuthorityWords() public pure {
-        L1Authority memory a = vectorAuthority();
-        bytes memory words = l1AuthorityWords(a);
-        console2.logBytes(words);
-        console2.logBytes32(l1AuthorityHash(a));
+    function testExportL1AuthorityWords() public view {
+        checkVector(vectorAuthority(), "0", "vector");
     }
 
     /// @dev The Hoodi testnet authority, from `spec/testvectors/l1-authority/hoodi.json`.
@@ -55,7 +68,6 @@ contract L1AuthorityWordsExport is HoodiFile {
         L1Authority memory a = hoodiFromFile();
         // The file parses to the hand-written Hoodi authority.
         assertEq(l1AuthorityWords(a), l1AuthorityWords(hoodiAuthority()));
-        console2.logBytes(l1AuthorityWords(a));
-        console2.logBytes32(l1AuthorityHash(a));
+        checkVector(a, "1", "hoodi");
     }
 }
