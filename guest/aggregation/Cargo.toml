@@ -40,8 +40,3 @@ k256 = { git = "https://github.com/ziren-patches/elliptic-curves", branch = "pat
 [patch."https://github.com/ProjectZKM/Ziren"]
 zkm-zkvm = { git = "https://github.com/ProjectZKM//Ziren", tag = "v2.2.2" }
 zkm-lib = { git = "https://github.com/ProjectZKM//Ziren", tag = "v2.2.2" }
-
-# LOCAL ONLY: the protocol crates of the multi-Batch settlement branch.
-[patch."https://github.com/metisl2/metis"]
-metis-da-blob = { path = "/mnt_zkm/user_space/felicity/metis/crates/da-blob" }
-metis-protocol = { path = "/mnt_zkm/user_space/felicity/metis/crates/protocol" }

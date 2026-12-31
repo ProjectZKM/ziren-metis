@@ -14,9 +14,9 @@ serde = { version = "1.0", default-features = false, features = ["derive", "allo
 serde_json = "1"
 anyhow = "1"
 # Metis protocol crates (DA/ZK specification V2.0.6).
-metis-da-blob = { git = "https://github.com/metisl2/metis", rev = "3ca58cbfa4bf64e2d501e0ac59abc24041a6f5a0", default-features = false }
-metis-protocol = { git = "https://github.com/metisl2/metis", rev = "3ca58cbfa4bf64e2d501e0ac59abc24041a6f5a0" }
-metis-execution-stf = { git = "https://github.com/metisl2/metis", rev = "3ca58cbfa4bf64e2d501e0ac59abc24041a6f5a0" }
+metis-da-blob = { git = "https://github.com/metisl2/metis", rev = "3a67f1470f8d76902b03a809a5cacabb3b6d36b9", default-features = false }
+metis-protocol = { git = "https://github.com/metisl2/metis", rev = "3a67f1470f8d76902b03a809a5cacabb3b6d36b9" }
+metis-execution-stf = { git = "https://github.com/metisl2/metis", rev = "3a67f1470f8d76902b03a809a5cacabb3b6d36b9" }
 zkm-pcs = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
 zkm-prover = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
 zkm-core-machine = { git = "https://github.com/ProjectZKM/Ziren.git", tag = "v2.2.2" }
@@ -29,10 +29,3 @@ p3-symmetric = { git = "https://github.com/ProjectZKM/Plonky3" }
 p3-air = { git = "https://github.com/ProjectZKM/Plonky3" }
 p3-koala-bear = { git = "https://github.com/ProjectZKM/Plonky3" }
 p3-uni-stark = { git = "https://github.com/ProjectZKM/Plonky3" }
-
-# The multi-Batch settlement is not on Metis `main` yet: metisl2/metis#30.
-[patch."https://github.com/metisl2/metis"]
-metis-da-blob = { path = "/mnt_zkm/user_space/felicity/metis/crates/da-blob" }
-metis-protocol = { path = "/mnt_zkm/user_space/felicity/metis/crates/protocol" }
-metis-execution-stf = { path = "/mnt_zkm/user_space/felicity/metis/crates/execution-stf" }
-

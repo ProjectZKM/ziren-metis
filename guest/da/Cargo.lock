@@ -2013,6 +2013,7 @@ dependencies = [
 [[package]]
 name = "metis-da-blob"
 version = "0.1.0"
+source = "git+https://github.com/metisl2/metis?rev=3a67f1470f8d76902b03a809a5cacabb3b6d36b9#3a67f1470f8d76902b03a809a5cacabb3b6d36b9"
 dependencies = [
  "alloy-eips",
  "alloy-primitives",
@@ -2029,6 +2030,7 @@ dependencies = [
 [[package]]
 name = "metis-da-fees"
 version = "0.1.0"
+source = "git+https://github.com/metisl2/metis?rev=3a67f1470f8d76902b03a809a5cacabb3b6d36b9#3a67f1470f8d76902b03a809a5cacabb3b6d36b9"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2048,6 +2050,7 @@ dependencies = [
 [[package]]
 name = "metis-native-state"
 version = "0.1.0"
+source = "git+https://github.com/metisl2/metis?rev=3a67f1470f8d76902b03a809a5cacabb3b6d36b9#3a67f1470f8d76902b03a809a5cacabb3b6d36b9"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -2059,6 +2062,7 @@ dependencies = [
 [[package]]
 name = "metis-protocol"
 version = "0.1.0"
+source = "git+https://github.com/metisl2/metis?rev=3a67f1470f8d76902b03a809a5cacabb3b6d36b9#3a67f1470f8d76902b03a809a5cacabb3b6d36b9"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
