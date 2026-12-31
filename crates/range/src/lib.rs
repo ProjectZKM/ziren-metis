@@ -576,19 +576,18 @@ mod tests {
         "lightClient": {"Checkpoint": "0x7777777777777777777777777777777777777777777777777777777777777777", "ForkVersion": "0x070b81ed"}
     }"#;
 
-    /// `a` with one field of its network file changed, parsed again.
-    /// The Hoodi testnet authority, pinned with the Prover's `l1AuthorityHash`.
-    const HOODI_AUTHORITY: &str = r#"{"preset":"mainnet","Chain":{"chainId":560048,"homesteadBlock":0,"daoForkSupport":true,"eip150Block":0,"eip155Block":0,"eip158Block":0,"eip170Block":0,"byzantiumBlock":0,"constantinopleBlock":0,"petersburgBlock":0,"istanbulBlock":0,"muirGlacierBlock":0,"berlinBlock":0,"londonBlock":0,"mergeNetsplitBlock":0,"shanghaiTime":0,"cancunTime":0,"pragueTime":1742999832,"osakaTime":1761677592,"bpo1Time":1762365720,"bpo2Time":1762955544,"amsterdamTime":1797361944,"terminalTotalDifficulty":0,"depositContractAddress":"0x00000000219ab540356cbb839cbe05303d7705fa","ethash":{},"blobSchedule":{"cancun":{"target":3,"max":6,"baseFeeUpdateFraction":3338477},"prague":{"target":6,"max":9,"baseFeeUpdateFraction":5007716},"bpo1":{"target":10,"max":15,"baseFeeUpdateFraction":8346193},"bpo2":{"target":14,"max":21,"baseFeeUpdateFraction":11684671}}},"Genesis":"0xbbe312868b376a3001692a646dd2d7d1e4406380dfd86b98aa8a34d1557c971b","BeaconGenesis":{"genesis_time":"1742213400","genesis_validators_root":"0x212f13fc4df078b6cb7db228f1c8307566dcecf900867401a92023d7ba99cb5f"},"SlotSeconds":12,"LightClient":{"Checkpoint":"0xdf21318f72c0e887d46a29c0d24d7bc13f469058892f7b3a428407f2c897e003","ForkVersion":"0x80000910"}}"#;
-
     #[test]
     fn hoodi_authority_hash_pin() {
-        let hoodi = Authority::from_json(&serde_json::from_str(HOODI_AUTHORITY).unwrap()).unwrap();
+        // The Hoodi testnet authority, pinned with the Prover's `l1AuthorityHash`.
+        let hoodi = include_str!("../../../prover/tests/data/hoodi.json");
+        let hoodi = Authority::from_json(&serde_json::from_str(hoodi).unwrap()).unwrap();
         assert_eq!(
             authority_hash(&hoodi),
             b256!("b046372048a155c509bb8658861cb15bf0b32d88728cb2c63950e0b813248505")
         );
     }
 
+    /// `a` with one field of its network file changed, parsed again.
     fn edited(a: &Authority, change: impl FnOnce(&mut Value)) -> Authority {
         let mut v = a.as_json().clone();
         change(&mut v);
