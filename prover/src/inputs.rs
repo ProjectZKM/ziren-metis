@@ -79,11 +79,17 @@ pub fn rollup_config(
         chain_id: manifest["ChainID"].as_u64().context("ChainID")?,
         execution_genesis,
         outbox,
-        authority: Authority::from_json(
-            &serde_json::from_str(authority).context("authority JSON")?,
-        )
-        .context("authority")?,
+        authority: authority_file(authority)?,
     })
+}
+
+/// The authority of the text of an `authority.json`, read as the node reads
+/// it: a field written twice is an error, where a plain JSON value keeps the
+/// last one.
+fn authority_file(text: &str) -> Result<Authority> {
+    let file = metis_protocol::l1::decode_authority(text.as_bytes()).context("authority JSON")?;
+
+    Authority::from_json(&file).context("authority")
 }
 
 /// The Genesis head, from the network's commitments and the L1 source of its
@@ -93,7 +99,7 @@ pub fn genesis_head(config: &ReplayConfig) -> Result<Head> {
     let hash =
         |key: &str| -> Result<[u8; 32]> { Ok(serde_json::from_value::<B256>(c[key].clone())?.0) };
     let initial = metis_protocol::l1::external(
-        &Authority::from_json(&serde_json::from_str(&config.authority)?)?,
+        &authority_file(&config.authority)?,
         &serde_json::from_str(&config.evidence)?,
     )?;
     Ok(Head {
@@ -556,6 +562,31 @@ pub fn aggregation_parts(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An `authority.json` that writes a field twice is not the file the node
+    /// reads, so neither the replay configuration nor the Genesis head is
+    /// built from it.
+    #[test]
+    fn authority_file_with_a_repeated_field_is_rejected() {
+        let file = include_str!("../tests/data/hoodi.json");
+        let manifest = format!(r#"{{"Instance":"{}","ChainID":1}}"#, B256::ZERO);
+        rollup_config(&manifest, file, 0, None).unwrap();
+
+        let repeated = file.replacen("\"preset\":", "\"preset\":null,\"preset\":", 1);
+        assert_ne!(repeated, file);
+        assert!(serde_json::from_str::<serde_json::Value>(&repeated).is_ok());
+        let err = rollup_config(&manifest, &repeated, 0, None).unwrap_err();
+        assert!(format!("{err:#}").contains("duplicate"), "{err:#}");
+
+        let config = ReplayConfig {
+            manifest,
+            authority: repeated,
+            evidence: "{}".into(),
+            commitments: "{}".into(),
+        };
+        let err = genesis_head(&config).unwrap_err();
+        assert!(format!("{err:#}").contains("duplicate"), "{err:#}");
+    }
 
     #[test]
     fn pending_history_is_supplied_again_under_the_node_rule() {
