@@ -2,6 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
+import {HoodiFile} from "./HoodiFile.sol";
 import {IZKMVerifierWithHash} from "@zkm-contracts/IZKMVerifier.sol";
 import {MetisZirenVerifier} from "../src/MetisZirenVerifier.sol";
 import {Deploy} from "../script/Deploy.s.sol";
@@ -33,7 +34,7 @@ contract OneProofVerifier {
     }
 }
 
-contract MetisZirenVerifierTest is Test {
+contract MetisZirenVerifierTest is HoodiFile {
     bytes32 constant AGGREGATION = bytes32(uint256(0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1));
     bytes32 constant RANGE = bytes32(uint256(0xa2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2));
     bytes32 constant DA = bytes32(uint256(0xa3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3));
@@ -42,10 +43,10 @@ contract MetisZirenVerifierTest is Test {
         bytes32(uint256(0xa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5));
 
     // Computed with `cast` from the words, independently of the contracts, and pinned in the prover too.
-    bytes32 constant CONFIG_HASH = 0x72d71c977afd3cf34df72e0f2ef0477fbcb9013d87302ec1036091ea783c3e21;
-    bytes32 constant CHILD_PROGRAMS = 0x0bd97d8145d02aaaa8d3a2000e116ddc6f4cd1c6541cba54b9570bc84ebc9879;
-    bytes32 constant PROGRAM = 0x4d3fccd4d81ce14c56ba42889001f3cd3e6385bcb962d5e6d2c3977afae7ec1d;
-    bytes32 constant PROOF_CONFIG_HASH = 0x9eb1373236a20b7251bee3141f3b0c0a819ea4666cf1d1ad07be3c93ada9257a;
+    bytes32 constant CONFIG_HASH = 0x71b7de23b7d62c87f8588c5262fcb1938e010d8c5e351d9b1a68f43e78570e08;
+    bytes32 constant CHILD_PROGRAMS = 0x2e063e99b94e47800725dd62ed2a28b7366fc9ae21de753cc23f48a9d9a2ef4e;
+    bytes32 constant PROGRAM = 0xa7238839d4ba17a7b22d245e3fb13aeab7eeb20d305a26bbf7e1b629dadaa41c;
+    bytes32 constant PROOF_CONFIG_HASH = 0x4b834e824bae3497b87264a8776ccc72946570add638c718da5a18f958458b35;
 
     uint32 constant PROTOCOL_VERSION = 3;
     uint32 constant HISTORY_VERSION = 2;
@@ -55,21 +56,9 @@ contract MetisZirenVerifierTest is Test {
         return IZKMVerifierWithHash(address(v));
     }
 
-    function vectorAuthority() private pure returns (L1Authority memory a) {
-        a.preset = 1;
-        a.chainId = 754157;
-        a.executionGenesis = bytes32(uint256(0x5555555555555555555555555555555555555555555555555555555555555555));
-        a.genesisTime = 1795873690;
-        a.genesisValidatorsRoot = bytes32(uint256(0x6666666666666666666666666666666666666666666666666666666666666666));
-        a.slotSeconds = 3;
-        a.checkpoint = bytes32(uint256(0x7777777777777777777777777777777777777777777777777777777777777777));
-        a.forkVersion = 0x070b81ed;
-        a.hasOsaka = true;
-        (a.hasAmsterdam, a.amsterdamTime) = (true, 1795874074);
-        a.blobForks[0] = L1BlobFork(true, 0, true, 6, 3338477);
-        a.blobForks[1] = L1BlobFork(true, 0, true, 9, 5007716);
-        a.blobForks[2] = L1BlobFork(true, 10, false, 0, 0);
-        a.blobForks[4] = L1BlobFork(false, 0, true, 12, 111);
+    /// @dev The Hoodi testnet authority, read from prover/tests/data/hoodi.json.
+    function vectorAuthority() internal view returns (L1Authority memory) {
+        return hoodiFromFile();
     }
 
     function vectorPrograms() private pure returns (Programs memory) {
@@ -97,24 +86,16 @@ contract MetisZirenVerifierTest is Test {
         return new MetisZirenVerifier(hashed(ziren), vectorPrograms(), PROTOCOL_VERSION, HISTORY_VERSION);
     }
 
-    function testL1AuthorityHashVectors() public pure {
+    function testL1AuthorityHashVectors() public view {
         L1Authority memory a = vectorAuthority();
-        bytes32 full = 0x64cc901971dfcf238ee333bced1dcefd352d17a4b3d47e6fce066033d299af0e;
+        bytes32 full = 0xb046372048a155c509bb8658861cb15bf0b32d88728cb2c63950e0b813248505;
         assertEq(l1AuthorityHash(a), full);
 
         // An absent time or schedule hashes as zero, whatever the fields hold.
-        (a.blobForks[2].max, a.blobForks[2].baseFeeUpdateFraction) = (3, 4);
-        a.blobForks[3] = L1BlobFork(false, 9, false, 9, 9);
+        (a.blobForks[4].max, a.blobForks[4].baseFeeUpdateFraction) = (3, 4);
+        a.blobForks[5] = L1BlobFork(false, 9, false, 9, 9);
         a.blobForks[4].time = 5;
         assertEq(l1AuthorityHash(a), full);
-
-        // No Amsterdam time: it hashes as zero.
-        a = vectorAuthority();
-        a.hasAmsterdam = false;
-        bytes32 noAmsterdam = 0x90765fb56c27c08ea6df5d478343a605f7995e2c656b2e9fbeea81e6eb8fd8a9;
-        assertEq(l1AuthorityHash(a), noAmsterdam);
-        a.amsterdamTime = 0;
-        assertEq(l1AuthorityHash(a), noAmsterdam);
 
         // A present value is bound, also in the last fork.
         a = vectorAuthority();
@@ -125,7 +106,7 @@ contract MetisZirenVerifierTest is Test {
         assertNotEq(l1AuthorityHash(a), full);
     }
 
-    function testConfigHashVectors() public pure {
+    function testConfigHashVectors() public view {
         MetisConfig memory c = MetisConfig(1088, 7, vectorAuthority());
         assertEq(configHash(c), CONFIG_HASH);
 

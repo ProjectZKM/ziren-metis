@@ -11,7 +11,7 @@
 //! independently approved key and statement.
 //!
 //! Usage:
-//!   export_fixture prove <guest.elf> <out> [u32 input] [--derived]
+//!   export_fixture prove <guest.elf> <out> [u32 input | stdin.bin] [--derived]
 //!   export_fixture replay <dir with shrink.bin application_vk.bin public_values.bin> <out> [--derived]
 //!   export_fixture shrink <compressed proof.bin> <guest.elf> <public_values.bin> <out> [--derived]
 //!   export_fixture verify-packet <fixture dir> <packet> [--derived]
@@ -104,10 +104,15 @@ fn main() -> anyhow::Result<ExitCode> {
         match mode {
             "prove" => {
                 let elf = std::fs::read(&args[1])?;
-                let input: u32 = args.get(3).map(|s| s.parse()).transpose()?.unwrap_or(10);
                 let (_, pk, program, vk) = prover.setup(&elf);
                 let mut stdin = ZKMStdin::new();
-                stdin.write(&input);
+                match args.get(3).filter(|s| s.ends_with(".bin")) {
+                    Some(path) => stdin.write_slice(&std::fs::read(path)?),
+                    None => {
+                        let input: u32 = args.get(3).map(|s| s.parse()).transpose()?.unwrap_or(10);
+                        stdin.write(&input);
+                    }
+                }
                 let opts = ZKMProverOpts::default();
                 let core = prover.prove_core(&pk, program, &stdin, opts, ZKMContext::default())?;
                 eprintln!("core proved in {:?}", started.elapsed());

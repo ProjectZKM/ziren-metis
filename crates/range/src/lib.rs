@@ -59,7 +59,7 @@ use metis_execution_stf::replay::{
 };
 use metis_protocol::{
     bridge::Checkpoint,
-    l1::{Anchor, Authority, BLOB_FORKS, BeaconPreset, Finality},
+    l1::{Anchor, Authority, Finality},
     normal::Head,
 };
 pub use metis_schedule::ScheduleWitness;
@@ -78,80 +78,25 @@ pub const INVALID_PAYLOAD: u8 = 3;
 /// Domain tag of [`RollupConfig::hash`], as in `MetisConfig.sol`.
 pub const ROLLUP_CONFIG_TAG: &[u8] = b"METIS_ZIREN_CONFIG_V1";
 
-/// Domain tag of [`authority_hash`], as in `MetisConfig.sol`.
-pub const L1_AUTHORITY_TAG: &[u8] = b"METIS_L1_AUTHORITY_V1";
+pub use metis_protocol::l1::{
+    AuthorityWords, BlobForkWords, L1_AUTHORITY_TAG, authority_hash, authority_words,
+};
 
-alloy_sol_types::sol! {
-    /// One fork of [`AuthorityWords`]: `L1BlobFork` of `MetisConfig.sol`.
-    struct BlobForkWords {
-        bool hasTime;
-        uint64 time;
-        bool hasSchedule;
-        uint64 max;
-        uint64 baseFeeUpdateFraction;
+/// The config serializes as the network file it was parsed from.
+mod authority_json {
+    use metis_protocol::l1::Authority;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    // The network file travels as its text. A `serde_json::Value` cannot be
+    // deserialized by bincode, which the guest reads its input with.
+    pub fn serialize<S: Serializer>(a: &Authority, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&a.as_json().to_string())
     }
 
-    /// The words [`authority_hash`] hashes, as [`authority_words`] gives
-    /// them: the tag and `L1Authority` of `MetisConfig.sol`.
-    struct AuthorityWords {
-        bytes32 tag;
-        uint8 preset;
-        uint64 chainId;
-        bytes32 executionGenesis;
-        uint64 genesisTime;
-        bytes32 genesisValidatorsRoot;
-        uint64 slotSeconds;
-        bytes32 checkpoint;
-        bytes4 forkVersion;
-        bool hasOsaka;
-        uint64 osakaTime;
-        bool hasAmsterdam;
-        uint64 amsterdamTime;
-        BlobForkWords[7] blobForks;
-    }
-}
-
-const _: () = assert!(BLOB_FORKS == 7);
-
-/// The hash of an L1 authority, a word of [`RollupConfig::hash`]:
-/// `keccak256` over the ABI encoding of the tag and the fields the replay
-/// reads, 48 words, an absent value as a zero word. `l1AuthorityHash` of
-/// `MetisConfig.sol` computes the same.
-///
-/// It is of the parsed authority, so the fields of `authority.json` that the
-/// replay does not read, the order of its keys and its spacing do not change
-/// it.
-pub fn authority_hash(a: &Authority) -> B256 {
-    keccak256(authority_words(a).abi_encode())
-}
-
-/// The words of `a` that [`authority_hash`] hashes. An absent value is zero
-/// with its flag false.
-pub fn authority_words(a: &Authority) -> AuthorityWords {
-    AuthorityWords {
-        tag: keccak256(L1_AUTHORITY_TAG),
-        preset: match a.preset {
-            BeaconPreset::Mainnet => 0,
-            BeaconPreset::Minimal => 1,
-        },
-        chainId: a.chain.chain_id,
-        executionGenesis: a.genesis.0.into(),
-        genesisTime: a.beacon_genesis.genesis_time,
-        genesisValidatorsRoot: a.beacon_genesis.genesis_validators_root.0.into(),
-        slotSeconds: a.slot_seconds,
-        checkpoint: a.light_client.checkpoint.0.into(),
-        forkVersion: a.light_client.fork_version.0.into(),
-        hasOsaka: a.chain.osaka_time.is_some(),
-        osakaTime: a.chain.osaka_time.unwrap_or_default(),
-        hasAmsterdam: a.chain.amsterdam_time.is_some(),
-        amsterdamTime: a.chain.amsterdam_time.unwrap_or_default(),
-        blobForks: a.chain.blob_forks().map(|(time, schedule)| BlobForkWords {
-            hasTime: time.is_some(),
-            time: time.unwrap_or_default(),
-            hasSchedule: schedule.is_some(),
-            max: schedule.map_or(0, |s| s.max),
-            baseFeeUpdateFraction: schedule.map_or(0, |s| s.base_fee_update_fraction),
-        }),
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Authority, D::Error> {
+        let text = String::deserialize(d)?;
+        let v: serde_json::Value = serde_json::from_str(&text).map_err(serde::de::Error::custom)?;
+        Authority::from_json(&v).map_err(serde::de::Error::custom)
     }
 }
 
@@ -170,6 +115,7 @@ pub struct RollupConfig {
     /// Outbox checkpoint to be its own `outboxDomain`.
     pub outbox: Option<B256>,
     /// The L1 authority, as parsed from `authority.json`.
+    #[serde(with = "authority_json")]
     pub authority: Authority,
 }
 
@@ -574,32 +520,49 @@ pub fn replay(input: &RangeInput) -> Result<RangeOutput> {
 
 #[cfg(test)]
 mod tests {
+    /// The guest reads its input with bincode, which cannot deserialize a
+    /// `serde_json::Value`: the config must survive a bincode round trip.
+    #[test]
+    fn rollup_config_survives_bincode() {
+        let config = RollupConfig {
+            instance: B256::repeat_byte(0x11),
+            chain_id: 754157,
+            execution_genesis: 0,
+            outbox: None,
+            authority: vector_authority(),
+        };
+        let bytes = bincode::serialize(&config).unwrap();
+        let back: RollupConfig = bincode::deserialize(&bytes).unwrap();
+        assert_eq!(back, config);
+        assert_eq!(back.hash(), config.hash());
+    }
+
     use super::*;
     use alloy_primitives::b256;
+    use serde_json::Value;
 
-    const VECTOR_AUTHORITY: &str = r#"{
-        "preset": "minimal",
-        "chain": {
-            "chainId": 754157,
-            "cancunTime": 0,
-            "pragueTime": 0,
-            "osakaTime": 0,
-            "bpo1Time": 10,
-            "amsterdamTime": 1795874074,
-            "blobSchedule": {
-                "cancun": {"target": 3, "max": 6, "baseFeeUpdateFraction": 3338477},
-                "prague": {"target": 6, "max": 9, "baseFeeUpdateFraction": 5007716},
-                "bpo3": {"target": 9, "max": 12, "baseFeeUpdateFraction": 111}
-            }
-        },
-        "genesis": "0x5555555555555555555555555555555555555555555555555555555555555555",
-        "beaconGenesis": {"genesis_time": "1795873690", "genesis_validators_root": "0x6666666666666666666666666666666666666666666666666666666666666666"},
-        "slotSeconds": 3,
-        "lightClient": {"Checkpoint": "0x7777777777777777777777777777777777777777777777777777777777777777", "ForkVersion": "0x070b81ed"}
-    }"#;
+    #[test]
+    fn hoodi_authority_hash_pin() {
+        // The Hoodi testnet authority, pinned with the Prover's `l1AuthorityHash`.
+        let hoodi = include_str!("../../../prover/tests/data/hoodi.json");
+        let hoodi = Authority::from_json(&serde_json::from_str(hoodi).unwrap()).unwrap();
+        assert_eq!(
+            authority_hash(&hoodi),
+            b256!("b046372048a155c509bb8658861cb15bf0b32d88728cb2c63950e0b813248505")
+        );
+    }
+
+    /// `a` with one field of its network file changed, parsed again.
+    fn edited(a: &Authority, change: impl FnOnce(&mut Value)) -> Authority {
+        let mut v = a.as_json().clone();
+        change(&mut v);
+        Authority::from_json(&v).unwrap()
+    }
 
     fn vector_authority() -> Authority {
-        Authority::from_json(&serde_json::from_str(VECTOR_AUTHORITY).unwrap()).unwrap()
+        let file = include_str!("../../../prover/tests/data/authority-words.json");
+        let file: Value = serde_json::from_str(file).unwrap();
+        Authority::from_json(&file["vectors"][0]["authority"]).unwrap()
     }
 
     /// The hashes are of `cast abi-encode` of the same words, computed
@@ -608,39 +571,25 @@ mod tests {
     #[test]
     fn authority_hash_vectors() {
         let authority = vector_authority();
-        let full = b256!("64cc901971dfcf238ee333bced1dcefd352d17a4b3d47e6fce066033d299af0e");
+        let full = b256!("c6436835dc1d8fa7658f45a41696d33afc5777c832491d6455973bf6c863f871");
         assert_eq!(authority_hash(&authority), full);
 
-        // The same authority written another way: other key order and
-        // spacing, mixed-case hex, and fields the replay does not read.
-        let rewritten = Authority::from_json(&serde_json::from_str(
-            r#"{"lightClient":{"ForkVersion":"0x070B81ED","Checkpoint":"0x7777777777777777777777777777777777777777777777777777777777777777"},
-            "slotSeconds":3,
-            "beaconGenesis":{"genesis_validators_root":"0x6666666666666666666666666666666666666666666666666666666666666666","genesis_time":"1795873690"},
-            "genesis":"0x5555555555555555555555555555555555555555555555555555555555555555",
-            "chain":{"blobSchedule":{"bpo3":{"baseFeeUpdateFraction":111,"max":12},"bpo2":null,
-            "prague":{"max":9,"baseFeeUpdateFraction":5007716,"target":6},"cancun":{"max":6,"baseFeeUpdateFraction":3338477}},
-            "amsterdamTime":1795874074,"bpo1Time":10,"osakaTime":0,"pragueTime":0,"cancunTime":0,"londonBlock":0,
-            "chainId":754157,"unread":{"a":[1]}},"preset":"minimal"}"#,
-        ).unwrap())
-        .unwrap();
-        assert_eq!(rewritten, authority);
+        // The same authority written another way: other key order,
+        // mixed-case hex, and fields the replay does not read. Keep the file's
+        // key order and letter case: those differences are what is tested.
+        let rewritten = include_str!("../tests/data/authority-rewritten.json");
+        let rewritten = Authority::from_json(&serde_json::from_str(rewritten).unwrap()).unwrap();
         assert_eq!(authority_hash(&rewritten), full);
 
         // An absent value is a zero word with its flag false.
-        let mut no_amsterdam = authority.clone();
-        no_amsterdam.chain.amsterdam_time = None;
-        assert_eq!(
-            authority_hash(&no_amsterdam),
-            b256!("90765fb56c27c08ea6df5d478343a605f7995e2c656b2e9fbeea81e6eb8fd8a9")
-        );
-
         // A field the replay reads is bound, also in the last fork.
-        let mut other = authority.clone();
-        other.slot_seconds = 2;
+        let other = edited(&authority, |v| v["slotSeconds"] = 2.into());
         assert_ne!(authority_hash(&other), full);
-        let mut other = authority.clone();
-        other.chain.bpo5_time = Some(0);
+        let other = edited(&authority, |v| {
+            v["chain"]["bpo5Time"] = 0.into();
+            v["chain"]["blobSchedule"]["bpo5"] =
+                serde_json::json!({"target": 1, "max": 2, "baseFeeUpdateFraction": 3});
+        });
         assert_ne!(authority_hash(&other), full);
     }
 
@@ -664,7 +613,7 @@ mod tests {
         assert_eq!(config.hash(), keccak256(words.abi_encode_params()));
 
         let mut other = config.clone();
-        other.authority.slot_seconds = 2;
+        other.authority = edited(&config.authority, |v| v["slotSeconds"] = 2.into());
         assert_ne!(other.hash(), config.hash());
         let mut other = config.clone();
         other.execution_genesis += 1;

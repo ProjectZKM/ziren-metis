@@ -16,5 +16,6 @@ anyhow = { workspace = true }
 tree_hash = "0.12"
 
 [dev-dependencies]
+bincode = "1.3.3"
 serde_json = { workspace = true }
 flate2 = "1"

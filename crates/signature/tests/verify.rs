@@ -458,3 +458,14 @@ fn negative_key_reveal_outcome() {
         "key reveal authentication outcome mismatch"
     );
 }
+
+/// Writes `input()` as the guest reads it (bincode of `SignatureInput`) to the
+/// path in `SIGNATURE_INPUT_OUT`, for the shrink proof of `export_fixture`.
+/// Does nothing unless the variable is set.
+#[test]
+fn dump_guest_input() {
+    let Some(path) = std::env::var_os("SIGNATURE_INPUT_OUT") else {
+        return;
+    };
+    std::fs::write(path, bincode::serialize(&input()).unwrap()).unwrap();
+}

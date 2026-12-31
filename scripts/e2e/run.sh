@@ -59,7 +59,7 @@ case "$RUN/" in "${METIS:-/nonexistent}"/*) die "RUN must be outside $METIS" ;; 
 
 GPU=${GPU:-docker}
 GPU_DEVICE=${GPU_DEVICE:-0}
-GPU_IMAGE=${GPU_IMAGE:-ghcr.io/projectzkm/ziren-gpu:v2.2.1}
+GPU_IMAGE=${GPU_IMAGE:-ghcr.io/projectzkm/ziren-gpu:v2.2.2}
 GPU_PORT=${GPU_PORT:-50600}
 FLEET_APP=${FLEET_APP:-metis-e2e-gpu-server}
 NODE_PORT=${NODE_PORT:-24745}
@@ -165,7 +165,7 @@ stage_l1() {
   [ -d contracts/dependencies ] || make bootstrap-contracts
   (cd contracts && forge build)
   go build -o "$NODE_BIN" ./cmd/metis-node
-  GOBIN=$RUN/bin go install github.com/islishude/eth-genesis-generator/cmd/ethgen@v0.0.3
+  GOBIN=$RUN/bin go install github.com/islishude/eth-genesis-generator/cmd/ethgen@v0.0.5
 
   mkdir -p build
   mktemp -d build/settlement.XXXXXX > "$RUN/work"
