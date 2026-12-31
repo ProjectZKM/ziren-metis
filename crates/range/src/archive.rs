@@ -14,7 +14,7 @@ use anyhow::{Context, Result};
 use metis_execution_stf::replay::{GenesisIdentity, RangeReplay};
 use metis_protocol::normal::{INVALID_EXECUTION_BLOCK_SIZE, INVALID_EXECUTION_HASH};
 use metis_protocol::{
-    l1::Authority,
+    l1::{Authority, decode_authority},
     normal::{Head, ReplayRecord, WitnessSections},
 };
 use serde_json::Value;
@@ -66,7 +66,8 @@ impl Archive {
     }
 
     fn authority(&self) -> Result<Authority> {
-        Authority::from_json(&self.json("authority.json")?)
+        // The node's reader of the file, which rejects a field written twice.
+        Authority::from_json(&decode_authority(self.read("authority.json")?)?)
     }
 
     /// The archive network, with no Outbox and Genesis at execution height 0.
@@ -246,4 +247,27 @@ fn rlp_items(raw: &[u8]) -> Result<Vec<&[u8]>> {
         out.push(&item[..item.len() - list.len()]);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A plain JSON value keeps the last of two fields of one name, so an
+    /// `authority.json` that writes a field twice would be read as another
+    /// authority than the node reads. The archive rejects it, as the node does.
+    #[test]
+    fn authority_file_with_a_repeated_field_is_rejected() {
+        let file = include_str!("../../../prover/tests/data/hoodi.json");
+        let archive = |authority: &str| Archive {
+            files: HashMap::from([("authority.json".to_string(), authority.as_bytes().to_vec())]),
+        };
+        archive(file).authority().unwrap();
+
+        let repeated = file.replacen("\"preset\":", "\"preset\":null,\"preset\":", 1);
+        assert_ne!(repeated, file);
+        assert!(serde_json::from_str::<Value>(&repeated).is_ok());
+        let err = archive(&repeated).authority().unwrap_err();
+        assert!(err.to_string().contains("duplicate"), "{err}");
+    }
 }
