@@ -541,41 +541,6 @@ mod tests {
     use alloy_primitives::b256;
     use serde_json::Value;
 
-    const VECTOR_AUTHORITY: &str = r#"{
-        "preset": "minimal",
-        "chain": {
-            "chainId": 754157,
-            "homesteadBlock": 0,
-            "eip150Block": 0,
-            "eip155Block": 0,
-            "eip158Block": 0,
-            "byzantiumBlock": 0,
-            "constantinopleBlock": 0,
-            "petersburgBlock": 0,
-            "istanbulBlock": 0,
-            "muirGlacierBlock": 0,
-            "berlinBlock": 0,
-            "londonBlock": 0,
-            "arrowGlacierBlock": 0,
-            "grayGlacierBlock": 0,
-            "mergeNetsplitBlock": 0,
-            "shanghaiTime": 0,
-            "cancunTime": 0,
-            "pragueTime": 0,
-            "osakaTime": 0,
-            "amsterdamTime": 0,
-            "blobSchedule": {
-                "cancun": {"target": 3, "max": 6, "baseFeeUpdateFraction": 3338477},
-                "prague": {"target": 6, "max": 9, "baseFeeUpdateFraction": 5007716},
-                "bpo3": {"target": 9, "max": 12, "baseFeeUpdateFraction": 111}
-            }
-        },
-        "genesis": "0x5555555555555555555555555555555555555555555555555555555555555555",
-        "beaconGenesis": {"genesis_time": "1795873690", "genesis_validators_root": "0x6666666666666666666666666666666666666666666666666666666666666666"},
-        "slotSeconds": 3,
-        "lightClient": {"Checkpoint": "0x7777777777777777777777777777777777777777777777777777777777777777", "ForkVersion": "0x070b81ed"}
-    }"#;
-
     #[test]
     fn hoodi_authority_hash_pin() {
         // The Hoodi testnet authority, pinned with the Prover's `l1AuthorityHash`.
@@ -595,7 +560,9 @@ mod tests {
     }
 
     fn vector_authority() -> Authority {
-        Authority::from_json(&serde_json::from_str(VECTOR_AUTHORITY).unwrap()).unwrap()
+        let file = include_str!("../../../prover/tests/data/authority-words.json");
+        let file: Value = serde_json::from_str(file).unwrap();
+        Authority::from_json(&file["vectors"][0]["authority"]).unwrap()
     }
 
     /// The hashes are of `cast abi-encode` of the same words, computed
@@ -607,19 +574,11 @@ mod tests {
         let full = b256!("c6436835dc1d8fa7658f45a41696d33afc5777c832491d6455973bf6c863f871");
         assert_eq!(authority_hash(&authority), full);
 
-        // The same authority written another way: other key order and
-        // spacing, mixed-case hex, and fields the replay does not read.
-        let rewritten = Authority::from_json(&serde_json::from_str(
-            r#"{"lightClient":{"ForkVersion":"0x070B81ED","Checkpoint":"0x7777777777777777777777777777777777777777777777777777777777777777"},
-            "slotSeconds":3,
-            "beaconGenesis":{"genesis_validators_root":"0x6666666666666666666666666666666666666666666666666666666666666666","genesis_time":"1795873690"},
-            "genesis":"0x5555555555555555555555555555555555555555555555555555555555555555",
-            "chain":{"homesteadBlock":0,"eip150Block":0,"eip155Block":0,"eip158Block":0,"byzantiumBlock":0,"constantinopleBlock":0,"petersburgBlock":0,"istanbulBlock":0,"muirGlacierBlock":0,"berlinBlock":0,"arrowGlacierBlock":0,"grayGlacierBlock":0,"mergeNetsplitBlock":0,"shanghaiTime":0,"blobSchedule":{"bpo3":{"baseFeeUpdateFraction":111,"max":12,"target":9},
-            "prague":{"max":9,"baseFeeUpdateFraction":5007716,"target":6},"cancun":{"target":3,"max":6,"baseFeeUpdateFraction":3338477}},
-            "amsterdamTime":0,"osakaTime":0,"pragueTime":0,"cancunTime":0,"londonBlock":0,
-            "chainId":754157},"preset":"minimal"}"#,
-        ).unwrap())
-        .unwrap();
+        // The same authority written another way: other key order,
+        // mixed-case hex, and fields the replay does not read. Keep the file's
+        // key order and letter case: those differences are what is tested.
+        let rewritten = include_str!("../tests/data/authority-rewritten.json");
+        let rewritten = Authority::from_json(&serde_json::from_str(rewritten).unwrap()).unwrap();
         assert_eq!(authority_hash(&rewritten), full);
 
         // An absent value is a zero word with its flag false.
